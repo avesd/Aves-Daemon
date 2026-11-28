@@ -14,17 +14,39 @@ import Testing
         return try decoder.decode(OverlayPresentation.self, from: Data(String(cString: avesd_overlay_content(session)).utf8))
     }
     let previews = try (UInt32(0)...5).map { try presentation(avesd_overlay_preview($0, options)) }
-    func sunrise(minutes: Int) throws -> OverlayPresentation {
-        let event = Data(#"{"id":"sun","kind":"sunrise","occurred_at":"2026-11-22T09:00:00Z","data":{"place":"Lisbon","time_zone":"Europe/Lisbon","minutes_later_than_yesterday":\#(minutes)}}"#.utf8)
-        return try event.withUnsafeBytes { bytes in
-            try presentation(avesd_overlay_create(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, options))
+    func eventPresentation(_ json: String) throws -> OverlayPresentation {
+        try Data(json.utf8).withUnsafeBytes { bytes in
+            let data = bytes.bindMemory(to: UInt8.self)
+            #expect(avesd_event_is_playable(data.baseAddress, data.count))
+            return try presentation(avesd_overlay_create(data.baseAddress, data.count, options))
         }
     }
+    func sunrise(minutes: Int) throws -> OverlayPresentation {
+        try eventPresentation(#"{"id":"sun","kind":"sunrise","occurred_at":"2026-11-22T09:01:00Z","data":{"place":"Lisbon","time_zone":"Europe/Lisbon","minutes_later_than_yesterday":\#(minutes)}}"#)
+    }
+    func measuredRain(_ fields: String) throws -> OverlayContent {
+        let presentation = try eventPresentation(#"{"id":"rain","kind":"rain","occurred_at":"2026-11-22T09:00:00Z","data":{"place":"Lisbon","time_zone":"Europe/Lisbon",\#(fields)}}"#)
+        return presentation.localized(in: CatalogText.bundle(for: ["en"]), locale: Locale(identifier: "en"))
+    }
 
-    for (language, menu, rain, spokenRain, sample, one, two) in [
-        ("en", "Settings…", "Raining", "Rain in", "Sample event.", "1 minute later", "2 minutes earlier"),
-        ("zh-Hans", "设置…", "正在下雨", "正在下雨", "这是示例事件。", "晚 1 分钟", "早 2 分钟"),
-        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "Evento de ejemplo.", "1 minuto después", "2 minutos antes")
+    let earlierRain = try measuredRain(#""previous_intensity":"light""#)
+    #expect(earlierRain.icon == "rain")
+    #expect(earlierRain.secondary == "Rain")
+    #expect(earlierRain.rows.last?.value == "Previous intensity: Light rain")
+    #expect(earlierRain.accessibility.contains("Previous intensity: Light rain"))
+    let currentRain = try measuredRain(#""current_intensity":"none""#)
+    #expect(currentRain.icon == "rain")
+    #expect(currentRain.secondary == "No rain")
+    #expect(currentRain.rows.last?.value == "No rain")
+    #expect(currentRain.accessibility.contains("No rain"))
+    let comparedRain = try measuredRain(#""previous_intensity":"light","current_intensity":"heavy""#)
+    #expect(comparedRain.secondary == "Rain intensifying")
+    #expect(comparedRain.accessibility.contains("Rain intensifying"))
+
+    for (language, menu, rain, spokenRain, sample, one, two, withinMinute) in [
+        ("en", "Settings…", "Raining", "Rain in", "Sample event.", "1 minute later", "2 minutes earlier", "within a minute"),
+        ("zh-Hans", "设置…", "正在下雨", "正在下雨", "这是示例事件。", "晚 1 分钟", "早 2 分钟", "相差不到 1 分钟"),
+        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "Evento de ejemplo.", "1 minuto después", "2 minutos antes", "menos de un minuto")
     ] {
         let bundle = CatalogText.bundle(for: [language])
         let locale = Locale(identifier: language)
@@ -36,6 +58,9 @@ import Testing
         #expect(rendered[0].caption == "UA 839")
         #expect(rendered[1].secondary == rain)
         #expect(rendered[1].accessibility.contains(spokenRain))
+        let within = try sunrise(minutes: 0).localized(in: bundle, locale: locale)
+        #expect(within.rows.last?.value.contains(withinMinute) == true)
+        #expect(within.accessibility.contains(withinMinute))
         let later = try sunrise(minutes: 1).localized(in: bundle, locale: locale)
         let earlier = try sunrise(minutes: -2).localized(in: bundle, locale: locale)
         #expect(!later.accessibility.contains(sample) && !earlier.accessibility.contains(sample))

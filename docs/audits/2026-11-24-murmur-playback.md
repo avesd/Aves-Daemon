@@ -2,7 +2,7 @@
 
 ## Summary
 
-The joint Aves Daemon and Aves Daemon Service audit found three client defects. The macOS playback-history limit defect is resolved. Two presentation defects affecting rain and sunrise events remain open.
+The joint Aves Daemon and Aves Daemon Service audit found three macOS client defects in playback history, rain playback, and the sunrise comparison. All three are resolved.
 
 ## Scope and Method
 
@@ -25,6 +25,7 @@ Reviewed the macOS source configuration, history, regional requests, Rust event 
 - **Evidence** The wire contract and Rust model make the two intensity fields independently optional. The overlay selects its generic summary only when both fields are absent. In the comparison branch, extracting either missing field returns an empty playback handle. [Wire fields](https://github.com/avesd/Aves-Daemon-Service/blob/a7dbe36c392f4615ebcaaa6063705c30e19cc152/packages-shared/event-contract/src/index.ts#L8) · [Rust rain model](../../crates/avesd-events/src/rain.rs#L13) · [Summary construction](../../crates/avesd-core/src/overlay/content.rs#L86) · [Native entry point](../../crates/avesd-ffi/src/overlay.rs#L30)
 - **Decision boundary and impact** The app supports custom event URLs. A source reporting only the current intensity can supply a valid event that the native client repeatedly receives and skips. It never enters playback history. The official Murmur rain provider currently omits both intensity fields and plays successfully. [Custom feeds](../../apps/macos/README.md#L39) · [Playback acceptance](../../apps/macos/Sources/AvesdOverlay/EventPolling.swift#L96) · [Official rain payload](https://github.com/avesd/Aves-Daemon-Service/blob/a7dbe36c392f4615ebcaaa6063705c30e19cc152/apis/murmur/src/events/rain/index.ts#L36)
 - **Remediation and verification** Compare intensities only when both measurements exist. With a single measurement, use wording that expresses the available observation without inferring a trend. Exercise all four presence combinations through the native entry point, including an explicit intensity of `none`.
+- **Status** Resolved and verified on November 28, 2026. The native client plays both single-intensity cases and describes the available reading without inferring a trend. The regression exercises all four field combinations, including an explicit current intensity of `none`, through native playback. [Rain presentation](../../crates/avesd-core/src/overlay/content.rs#L97) · [Native localization test](../../apps/macos/Tests/AvesdOverlayTests/LocalizationTests.swift#L7)
 
 ### AUDIT-003 - The sunrise detail claims an exact match after a sub-minute change
 
@@ -32,6 +33,7 @@ Reviewed the macOS source configuration, history, regional requests, Rust event 
 - **Evidence** Murmur computes the change in civil time and truncates it to whole minutes. The overlay interprets zero as “Sunrise at the same time as yesterday” in both the detail and accessibility text. [Provider calculation](https://github.com/avesd/Aves-Daemon-Service/blob/a7dbe36c392f4615ebcaaa6063705c30e19cc152/apis/murmur/src/events/sunrise/index.ts#L61) · [Client interpretation](../../crates/avesd-core/src/overlay/content.rs#L113) · [Clock and accessibility text](../../crates/avesd-core/src/overlay/content.rs#L155)
 - **Decision boundary and impact** The public event describes a civil-day comparison. A zero difference in whole minutes allows a change of up to 59 seconds in either direction. For Tokyo on November 22–24, 2026, the generated local sunrise times were 06:23:18, 06:24:17 and 06:25:16. The panel clock advanced a minute each day, and both later events described the time as identical. Playback and the reported instant remained correct. [Sunrise contract](https://github.com/avesd/Aves-Daemon-Service/blob/a7dbe36c392f4615ebcaaa6063705c30e19cc152/docs/architecture/event-api.md#L11)
 - **Remediation and verification** Use wording such as “Within a minute of yesterday’s sunrise” for zero. Verify the detail and accessibility text for a 59-second change across a displayed minute, identical times and a nonzero whole-minute change.
+- **Status** Resolved and verified on November 28, 2026. With a zero whole-minute difference, the detail and spoken description say that the local sunrise times are within a minute in all three supported languages. The existing earlier and later descriptions still apply to nonzero offsets. [Sunrise localization](../../apps/macos/Localization/Overlay.xcstrings#L685) · [Native localization test](../../apps/macos/Tests/AvesdOverlayTests/LocalizationTests.swift#L61)
 
 ## Hardening Opportunities
 
@@ -42,18 +44,15 @@ Murmur supplies the Dutch bridge location code and the country as separate field
 ## Verification Record
 
 - Compiled the current Swift poller and preferences with an in-memory history store. After 64 and 65 distinct playback callbacks, passed the generated URLs to the current Murmur public handler with all providers disabled. It returned 204 for 64 and 400 for 65.
-- Exercised the native entry point with neither rain intensity, only the previous value, only the current value and both values. Both single-field cases returned an empty handle. The two other cases produced summaries. The existing FFI test exercises the fieldless and paired cases. [FFI coverage](../../crates/avesd-ffi/src/overlay.rs#L137)
+- Exercised the native entry point with neither rain intensity, only the previous value, only the current value and both values. Both single-field cases returned an empty handle. The two other cases produced summaries. The earlier FFI test exercised the fieldless and paired cases. [Native playback entry point](../../crates/avesd-ffi/src/overlay.rs#L81)
 - Passed locally generated flyover, rain, sunrise, bridge and turning-tide payloads through the client FFI. All five kinds opened a playback session. The six shared fixtures, including the last-train preview, matched byte for byte and all opened sessions. All 418 catalog time zones were accepted. Checked the Tokyo sunrise detail and accessibility output across consecutive civil days.
 - The targeted checks used local sources and synthetic upstream responses. The full repository validation suite was outside the original verification.
 - The follow-up passed the native polling tests, repository-root `make validate`, and the Local application build. This Mac used installed Rust 1.93.0, above the project minimum, in place of the pinned Rust 1.100.0.
 
-## Suggested Remediation Order
-
-1. `AUDIT-002` restores playback for valid custom rain events.
-2. `AUDIT-003` corrects the displayed and spoken sunrise comparison.
+The November 28 follow-up passed repository-root `make validate` and `make build-macos` in a temporary workspace, including the Rust drawing ABI and 19 Swift tests. As in the earlier follow-up, validation used locally installed Rust 1.93.0.
 
 ## Follow-up Checklist
 
 - [x] `AUDIT-001` Keep full three-hour local deduplication while producing a valid bounded request.
-- [ ] `AUDIT-002` Play valid rain events under all four field combinations.
-- [ ] `AUDIT-003` Describe a zero whole-minute difference accurately in both output channels.
+- [x] `AUDIT-002` Play valid rain events under all four field combinations.
+- [x] `AUDIT-003` Describe a zero whole-minute difference accurately in both output channels.

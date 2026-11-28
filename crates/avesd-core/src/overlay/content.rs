@@ -43,6 +43,10 @@ enum Change<'a> {
         previous: Intensity,
         current: Intensity,
     },
+    RainReading {
+        intensity: Intensity,
+        previous: bool,
+    },
     SunriseSame {},
     SunriseEarlier {
         minutes: u32,
@@ -105,7 +109,14 @@ impl<'a> Content<'a> {
                                     current,
                                 }
                             }
-                            _ => return None,
+                            (Some(intensity), None) => Change::RainReading {
+                                intensity,
+                                previous: true,
+                            },
+                            (None, Some(intensity)) => Change::RainReading {
+                                intensity,
+                                previous: false,
+                            },
                         };
                         (&r.place, change)
                     }

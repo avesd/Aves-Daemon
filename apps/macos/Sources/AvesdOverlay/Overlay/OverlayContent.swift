@@ -39,6 +39,7 @@ struct OverlayPresentation: Decodable {
     private enum Change: Decodable {
         case raining
         case rain(trend: Trend, previous: Intensity, current: Intensity)
+        case rainReading(intensity: Intensity, previous: Bool)
         case sunriseSame, sunriseEarlier(minutes: Int), sunriseLater(minutes: Int)
         case bridgeLift(reason: String)
         case highToFalling, lowToRising
@@ -107,6 +108,12 @@ struct OverlayPresentation: Decodable {
                 }
                 label = text(OverlayText.rowPrecipitation)
                 detail = text(OverlayText.rainTransition(intensity(previous), intensity(current)))
+            case .rainReading(let value, let previous):
+                let reading = intensity(value)
+                content.icon = "rain"
+                content.secondary = previous ? text(OverlayText.rainEvent) : reading
+                label = text(OverlayText.rowPrecipitation)
+                detail = previous ? text(OverlayText.rainPrevious(reading)) : reading
             case .sunriseSame, .sunriseEarlier, .sunriseLater:
                 content.secondary = text(OverlayText.sunriseSummary)
                 switch change {
@@ -138,7 +145,9 @@ struct OverlayPresentation: Decodable {
                 let time = date.formatted(style.timeZone(.specificName(.short)))
                 let timeLabel = place.timeZone == "UTC" ? text(OverlayText.timeUtc) : text(OverlayText.timeLocal)
                 content.rows.append((timeLabel, time))
-                let description = content.icon == "rain" ? content.secondary : detail
+                let description: String
+                if case .rain = change { description = content.secondary }
+                else { description = detail }
                 content.accessibility = text(OverlayText.observationSpoken(place.place, description, time))
             } else {
                 content.accessibility = text(OverlayText.rainSpoken(place.place))

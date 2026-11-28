@@ -438,6 +438,29 @@
         }
       }
     },
+    "rain.previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous intensity: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先前雨势：%@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensidad anterior: %@"
+          }
+        }
+      }
+    },
     "rain.spoken": {
       "extractionState": "manual",
       "localizations": {
@@ -665,19 +688,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sunrise at the same time as yesterday"
+            "value": "Sunrise within a minute of yesterday's"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "日出时间与昨天相同"
+            "value": "日出时间与昨天相差不到 1 分钟"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoy amanece a la misma hora que ayer"
+            "value": "El amanecer difiere menos de un minuto del de ayer"
           }
         }
       }
