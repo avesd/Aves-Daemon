@@ -43,6 +43,9 @@ pub enum Ink {
     Brick = 5,
     Black = 6,
     Clear = 7,
+    Coral = 8,
+    Sage = 9,
+    Sky = 10,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

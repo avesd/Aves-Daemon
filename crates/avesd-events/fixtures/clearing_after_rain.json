@@ -1,0 +1,11 @@
+{
+  "id": "preview-clearing_after_rain",
+  "kind": "weather",
+  "occurred_at": "2026-11-28T14:00:00Z",
+  "data": {
+    "place": "London, United Kingdom",
+    "local_name": "伦敦",
+    "time_zone": "Europe/London",
+    "transition": "clearing_after_rain"
+  }
+}

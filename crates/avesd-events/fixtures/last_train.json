@@ -3,6 +3,7 @@
   "kind": "last_train",
   "occurred_at": "2026-11-22T14:54:00Z",
   "data": {
+    "rail_region": "JP",
     "place": "Ueno Station, Tokyo",
     "local_name": "东京",
     "time_zone": "Asia/Tokyo",

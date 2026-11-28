@@ -21,6 +21,9 @@ struct ArtworkCanvas: View {
         case AVESD_INK_BRASS: Color(red: 0.95, green: 0.82, blue: 0.61)
         case AVESD_INK_SLATE: Color(red: 0.20, green: 0.28, blue: 0.32)
         case AVESD_INK_BRICK: Color(red: 0.53, green: 0.37, blue: 0.31)
+        case AVESD_INK_CORAL: Color(red: 0.90, green: 0.53, blue: 0.47)
+        case AVESD_INK_SAGE: Color(red: 0.61, green: 0.76, blue: 0.63)
+        case AVESD_INK_SKY: Color(red: 0.52, green: 0.71, blue: 0.82)
         case AVESD_INK_BLACK: .black
         case AVESD_INK_CLEAR: .clear
         default: .white

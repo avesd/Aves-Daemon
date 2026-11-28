@@ -1,29 +1,35 @@
 mod bridge_lift;
 mod flyover;
 mod last_train;
+pub use last_train::TrainBoard;
 mod note;
 pub mod rain;
 mod sunrise;
 mod turning_tide;
+mod variants;
+mod weather;
+pub use variants::{named_effect, variant_key};
+pub use weather::{ClearingStyle, WeatherEffect};
 
 use super::frame::{Canvas, eased};
-use avesd_events::{Payload, turning_tide::Turn};
+use avesd_events::Payload;
 use rain::RainShower;
 
 const SUNRISE_CUES: [f64; 3] = [4.25, 4.50, 4.87];
 const BRIDGE_LIFT_CUES: [f64; 3] = [4.81, 5.04, 5.35];
 const TURNING_TIDE_CUES: [f64; 3] = [5.35, 5.62, 5.97];
-const LAST_TRAIN_CUES: [f64; 3] = [2.72, 2.94, 3.23];
+const LAST_TRAIN_CUES: [f64; 3] = [2.48, 2.76, 3.02];
 const FIELD_FADE: f64 = 0.42;
 
 pub enum Effect {
     Note,
     Flyover,
     Rain(RainShower),
+    Weather(WeatherEffect),
     Sunrise,
     BridgeLift,
     TurningTide { rising: bool },
-    LastTrain { destination: String, time: String },
+    LastTrain(TrainBoard),
 }
 pub struct Layout {
     pub width: f64,
@@ -31,40 +37,31 @@ pub struct Layout {
 }
 impl Effect {
     pub fn new(payload: &Payload, seed: u64, local_time: &str) -> Self {
-        match payload {
-            Payload::Note(_) => Self::Note,
-            Payload::Flyover(_) => Self::Flyover,
-            Payload::Rain(_) => Self::Rain(RainShower::new(seed)),
-            Payload::Sunrise(_) => Self::Sunrise,
-            Payload::BridgeLift(_) => Self::BridgeLift,
-            Payload::TurningTide(t) => Self::TurningTide {
-                rising: matches!(t.turn, Turn::LowToRising),
-            },
-            Payload::LastTrain(t) => Self::LastTrain {
-                destination: t.destination.clone(),
-                time: local_time.to_owned(),
-            },
-        }
+        variants::random(payload, seed, local_time)
     }
     pub fn duration(&self) -> f64 {
         match self {
             Self::Note => 0.65,
             Self::Flyover => 2.45,
             Self::Rain(r) => r.duration_ms / 1000.,
+            Self::Weather(_) => weather::CUES[2] + FIELD_FADE,
             Self::Sunrise => 6.1,
             Self::BridgeLift => 5.85,
             Self::TurningTide { .. } => 7.35,
-            Self::LastTrain { .. } => 3.95,
+            Self::LastTrain(TrainBoard::Unmarked) => 0.,
+            Self::LastTrain(_) => LAST_TRAIN_CUES[2] + FIELD_FADE,
         }
     }
     /// When the uninterrupted gesture has revealed its main summary fields.
     pub fn ready(&self) -> f64 {
         let cues = match self {
             Self::Note | Self::Flyover | Self::Rain(_) => return self.duration(),
+            Self::Weather(_) => weather::CUES,
             Self::Sunrise => SUNRISE_CUES,
             Self::BridgeLift => BRIDGE_LIFT_CUES,
             Self::TurningTide { .. } => TURNING_TIDE_CUES,
-            Self::LastTrain { .. } => LAST_TRAIN_CUES,
+            Self::LastTrain(TrainBoard::Unmarked) => return 0.,
+            Self::LastTrain(_) => LAST_TRAIN_CUES,
         };
         cues[1] + FIELD_FADE
     }
@@ -84,20 +81,28 @@ impl Effect {
         icon: &mut Canvas,
         scenery: &mut Canvas,
     ) -> [f64; 4] {
-        self.draw_icon(t, v, layout, icon);
+        self.draw_icon(t, v, dismissal, layout, icon);
         self.draw_scenery(t, v, dismissal, layout, scenery)
     }
 
-    pub(super) fn draw_icon(&self, t: f64, v: f64, layout: &Layout, icon: &mut Canvas) {
+    pub(super) fn draw_icon(
+        &self,
+        t: f64,
+        v: f64,
+        dismissal: f64,
+        layout: &Layout,
+        icon: &mut Canvas,
+    ) {
         icon.0.clear();
         match self {
             Self::Note => note::icon(icon, t),
             Self::Sunrise => sunrise::icon(icon, t),
+            Self::Weather(scene) => scene.icon(icon, t, dismissal),
             Self::BridgeLift => bridge_lift::icon(icon),
             Self::TurningTide { rising } => {
                 turning_tide::draw(icon, true, t, v, layout.width - layout.anchor_x, *rising)
             }
-            Self::LastTrain { .. } => last_train::icon(icon, t),
+            Self::LastTrain(board) => board.icon(icon, t),
             Self::Rain(_) | Self::Flyover => {}
         }
     }
@@ -153,9 +158,16 @@ impl Effect {
                 }
                 TURNING_TIDE_CUES
             }
-            Self::LastTrain { destination, time } => {
+            Self::Weather(scene) => {
                 if visible {
-                    last_train::scenery(scenery, t, v, destination, time);
+                    scene.scenery(scenery, t, room);
+                }
+                weather::CUES
+            }
+            Self::LastTrain(TrainBoard::Unmarked) => return [1.; 4],
+            Self::LastTrain(board) => {
+                if visible {
+                    board.scenery(scenery, t, v);
                 }
                 LAST_TRAIN_CUES
             }
@@ -179,6 +191,20 @@ impl Samples {
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
         z ^ (z >> 31)
+    }
+
+    fn index(&mut self, count: usize) -> usize {
+        if count == 1 {
+            return 0;
+        }
+        let bound = count as u64;
+        let threshold = bound.wrapping_neg() % bound;
+        loop {
+            let value = self.next();
+            if value >= threshold {
+                return (value % bound) as usize;
+            }
+        }
     }
 
     pub(crate) fn range(&mut self, low: f64, high: f64) -> f64 {

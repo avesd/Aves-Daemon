@@ -36,7 +36,7 @@ private final class PlaybackHandle {
                                           anchor_x: OverlayLayout.markCenter.x, reduced: reduced)
         let pointer: OpaquePointer?
         switch input {
-        case .preview: pointer = avesd_overlay_preview(UInt32(AVESD_PREVIEW_FLYOVER), options)
+        case .preview(let event, let variant): pointer = event.makeSession(variant: variant, options: options)
         case .event(let data, _):
             pointer = data.withUnsafeBytes {
                 avesd_overlay_create($0.bindMemory(to: UInt8.self).baseAddress, $0.count, options)
@@ -84,7 +84,7 @@ private final class PlaybackHandle {
 final class OverlaySession: ObservableObject {
     enum Input {
         enum Source: String { case poll, localTrigger = "local_trigger" }
-        case preview
+        case preview(OverlayPreview, variant: String? = nil)
         case event(Data, source: Source = .poll)
     }
     enum Presentation { case shown, superseded, expired }

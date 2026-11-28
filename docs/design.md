@@ -4,7 +4,7 @@ Aves Daemon lets someone notice a small event in the world while staying with
 the task at hand. A plane passes overhead. Rain picks up in Kyoto. A glance
 should be enough to recognize what happened. Curiosity can do the rest.
 
-## Give each event one recognizable gesture
+## Give each playback one recognizable gesture
 
 Choose a small visual anchor whose movement belongs to the event. In a flyover,
 the plane crosses the screen edge and reveals the route in its wake. In a rain
@@ -21,6 +21,14 @@ where to look for a flight can find the next rain summary in exactly the same
 place. When details open below the summary, the line they were reading stays put.
 
 ## Give variation a cause and a boundary
+
+An event can have several illustrations. The shared player chooses one of
+the eligible illustrations with equal probability when a playback begins.
+The choice lasts through the moving scene, hover and the resting icon, so
+the viewer can follow the same object into the summary. For clearing after
+rain, a folding umbrella, a sparrow leaving shelter and a rainbow all convey
+the same observation. Event facts still determine details such as the
+railway region, departure time and direction of the tide.
 
 In a rain shower, the first drop has a dependable landing point. Later drops
 vary in timing and position, and each ripple begins where its own drop lands.

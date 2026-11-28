@@ -82,7 +82,10 @@ enum {
     AVESD_INK_SLATE = 4,
     AVESD_INK_BRICK = 5,
     AVESD_INK_BLACK = 6,
-    AVESD_INK_CLEAR = 7
+    AVESD_INK_CLEAR = 7,
+    AVESD_INK_CORAL = 8,
+    AVESD_INK_SAGE = 9,
+    AVESD_INK_SKY = 10
 };
 enum {
     AVESD_PREVIEW_FLYOVER,
@@ -90,7 +93,12 @@ enum {
     AVESD_PREVIEW_SUNRISE,
     AVESD_PREVIEW_BRIDGE_LIFT,
     AVESD_PREVIEW_TURNING_TIDE,
-    AVESD_PREVIEW_LAST_TRAIN
+    AVESD_PREVIEW_LAST_TRAIN,
+    AVESD_PREVIEW_SNOWFALL,
+    AVESD_PREVIEW_CLEARING_AFTER_RAIN,
+    AVESD_PREVIEW_RISING_WIND,
+    AVESD_PREVIEW_CLEARING_SPARROW,
+    AVESD_PREVIEW_CLEARING_RAINBOW
 };
 
 // Coordinates are logical pixels relative to the icon center, positive y down.
@@ -123,6 +131,13 @@ typedef struct AvesdOverlaySession AvesdOverlaySession;
 // Previews use the same decoder. Destroy each successful handle exactly once.
 AvesdOverlaySession *avesd_overlay_create(const uint8_t *json, size_t size, AvesdOverlayOptions options);
 AvesdOverlaySession *avesd_overlay_preview(uint32_t kind, AvesdOverlayOptions options);
+
+// Sample slots enumerate stable UTF-8 keys. Storage has static lifetime.
+// A null data pointer marks the end of the list or an unknown sample.
+typedef struct { const uint8_t *data; size_t len; } AvesdStringView;
+AvesdStringView avesd_overlay_preview_variant_key(uint32_t kind, size_t index);
+// Pass a NUL-terminated key from this sample. An unavailable key returns NULL.
+AvesdOverlaySession *avesd_overlay_preview_named(uint32_t kind, const char *key, AvesdOverlayOptions options);
 void avesd_overlay_destroy(AvesdOverlaySession *session);
 // Content is a UTF-8 JSON presentation, borrowed for the session lifetime.
 const char *avesd_overlay_content(const AvesdOverlaySession *session);

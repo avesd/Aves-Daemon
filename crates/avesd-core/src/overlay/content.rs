@@ -1,4 +1,7 @@
-use avesd_events::{Event, Payload, Place, flyover::Flyover, rain::Intensity, turning_tide::Turn};
+use avesd_events::{
+    Event, Payload, Place, flyover::Flyover, rain::Intensity, turning_tide::Turn,
+    weather::Transition,
+};
 use chrono_tz::{OffsetComponents, Tz};
 use serde::Serialize;
 use std::cmp::Ordering;
@@ -38,6 +41,9 @@ struct Clock {
 #[serde(rename_all = "camelCase")]
 enum Change<'a> {
     Raining {},
+    Weather {
+        transition: Transition,
+    },
     Rain {
         trend: Trend,
         previous: Intensity,
@@ -120,6 +126,12 @@ impl<'a> Content<'a> {
                         };
                         (&r.place, change)
                     }
+                    Payload::Weather(w) => (
+                        &w.place,
+                        Change::Weather {
+                            transition: w.transition,
+                        },
+                    ),
                     Payload::Sunrise(s) => {
                         let delta = s.minutes_later_than_yesterday;
                         let minutes = delta.unsigned_abs();

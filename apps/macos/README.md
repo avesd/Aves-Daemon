@@ -24,7 +24,7 @@ The menu bar, settings, event overlays, and VoiceOver descriptions follow the ma
 
 ## Playback preview
 
-The app runs as a menu bar accessory without a Dock icon. Click the bird in the macOS menu bar, open **Settings… → Display**, and click **Preview Once** beside the display duration. The preview plays a sample United Airlines flight from Los Angeles to Sydney. The plane crosses the upper-right corner of the display containing the pointer and reveals its carrier mark, route, callsign, and aircraft type in its wake. Reduce Motion shows the summary in place.
+Click the bird in the macOS menu bar, then open **Settings… → Display**. Choose a **Preview event** and click **Preview Once**. Events with multiple illustrations offer an **Animation** menu. **Random** chooses a fresh illustration each time. Select a name to replay that illustration with new motion details. The default is a United Airlines flyover from Los Angeles to Sydney. Previews appear in the upper-right corner of the display containing the pointer. Reduce Motion shows the resting mark and summary immediately.
 
 Rain events generate a fresh shower on each playback. The first drop lands below the icon slot and sends out a ripple as the city and rain message appear. The smaller drops vary in timing and position. Events share the same screen position, summary width, hover behavior, and display duration.
 
@@ -34,10 +34,19 @@ The summary row provides a 20-point icon slot and a separate information slot. E
 
 | Event | Sample | Gesture |
 | --- | --- | --- |
+| Snow begins | Kyoto at 09:00 | A turning snow crystal catches on a twig as smaller flakes settle along it. |
+| Clearing after rain | London at 14:00 | A wet umbrella folds, a sparrow hops out from an eave, or a rainbow appears as the shower recedes. |
+| Wind picking up | Singapore at 16:00 | A windsock lifts, reeds bend in sequence, and one winged seed takes flight. |
 | Sunrise | Lisbon at 07:26 | First light catches a lighthouse lantern and casts a long shadow from the tower. |
 | Bridge lift | Tower Bridge at 15:40 | Two rigid truss leaves rotate around their bearings. The near stone tower and its complete suspension approach remain in the icon slot. |
 | Turning tide | Saint-Malo at 16:08 | A moored boat drops with the tide and draws the line taut between its bow and the quay ring. |
-| Last train | Ueno Station at 23:54 | The destination and time flip to blank, and the last flap catches the light as it turns from 発 to 終. |
+| Last train | Ueno Station at 23:54 | The Japanese departure tiles flip to blank and the icon turns from 発 to 終. |
+
+The three weather samples can also be played through the local event endpoint. A clearing event uses the same three illustrations there and in automatic previews. Snow bends a small twig at contact, and the last reed releases its seed as it rebounds.
+
+Last trains use the railway region in the event. The five current gestures share the same panel and show the full destination in the summary or details. A Japanese split-flap board uses a complete short local name when it fits. A Korean 막차 sign clears its dot-matrix departure time. A French station clock ticks to the departure minute as its line rolls off the Départs board. A German carriage diagram pulls away from the platform sections. A New York commuter ticket receives a punch and slips away. Times on the artwork come from the event's station time zone.
+
+For local playback, set the optional `data.rail_region` to `JP`, `KR`, `FR`, `DE` or `US-NY`. Events with a missing or unfamiliar region open directly on the readable summary with a static train icon. Reduce Motion shows each supported region's resting icon and the full summary immediately.
 
 The plane enters from outside the panel and its last contrail clears the right edge. The lighthouse, bridge tower, and other illustrated icons gradually appear in place. Once the gesture settles, the summary stays for the selected duration (five seconds by default), fading in place over the last half second.
 

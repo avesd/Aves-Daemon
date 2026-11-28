@@ -73,9 +73,25 @@ impl Playback {
         hold_ms: f64,
         layout: Layout,
     ) -> Self {
+        Self::with_effect(
+            Effect::new(&event.payload, seed, &content.timetable),
+            seed,
+            reduced,
+            hold_ms,
+            layout,
+        )
+    }
+
+    pub fn with_effect(
+        effect: Effect,
+        seed: u64,
+        reduced: bool,
+        hold_ms: f64,
+        layout: Layout,
+    ) -> Self {
         let mut random = super::effects::Samples(seed);
         let mut session = Self {
-            effect: Effect::new(&event.payload, seed, &content.timetable),
+            effect,
             reduced,
             variation: random.range(-1., 1.),
             remaining: hold_ms / 1000.,
@@ -200,7 +216,7 @@ impl Playback {
             if self.reduced { 0. } else { duration },
         );
         let panel = &mut self.panel;
-        panel.progress = t / duration;
+        panel.progress = if duration == 0. { 1. } else { t / duration };
         panel.open_fraction = eased(panel.expansion, 0.10, 0.95);
         panel.surface_opacity = eased(panel.expansion, 0.12, 0.96);
         panel.traced_fraction = eased(panel.expansion, 0., 0.86);
@@ -214,9 +230,15 @@ impl Playback {
                 || !matches!(self.fade, Fade::Timed)
                 || panel.opacity < 1.);
         let time_changed = panel.progress != old.progress;
+        let dismissal = eased(self.reading, 0., SCENERY_CLEARED);
         if time_changed && (old.progress < 0. || !matches!(self.effect, Effect::BridgeLift)) {
-            self.effect
-                .draw_icon(t, self.variation, &self.layout, &mut self.sampled);
+            self.effect.draw_icon(
+                t,
+                self.variation,
+                dismissal,
+                &self.layout,
+                &mut self.sampled,
+            );
             changes.icon = self.icon.replace_if_changed(&mut self.sampled);
         }
         if time_changed || (t < duration && previous_reading != self.reading) {
@@ -225,7 +247,7 @@ impl Playback {
                 .draw_scenery(
                     t,
                     self.variation,
-                    eased(self.reading, 0., SCENERY_CLEARED),
+                    dismissal,
                     &self.layout,
                     &mut self.sampled,
                 )

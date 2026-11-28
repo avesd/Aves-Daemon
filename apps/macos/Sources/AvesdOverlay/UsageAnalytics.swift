@@ -5,7 +5,7 @@ import PostHog
 @MainActor
 final class UsageAnalytics: ObservableObject {
     private enum Kind: String, Decodable {
-        case flyover, rain, sunrise, note
+        case flyover, rain, weather, sunrise, note
         case bridgeLift = "bridge_lift", turningTide = "turning_tide", lastTrain = "last_train"
     }
     private struct EventHeader: Decodable { let kind: Kind }
@@ -48,8 +48,8 @@ final class UsageAnalytics: ObservableObject {
         guard isEnabled, let client else { return nil }
         let properties: [String: String]
         switch input {
-        case .preview:
-            properties = ["source": "preview", "event_kind": Kind.flyover.rawValue]
+        case .preview(let sample, _):
+            properties = ["source": "preview", "event_kind": sample.descriptor.kind]
         case .event(let data, let source):
             let header = try? JSONDecoder().decode(EventHeader.self, from: data)
             properties = ["source": source.rawValue, "event_kind": header?.kind.rawValue ?? "unknown"]

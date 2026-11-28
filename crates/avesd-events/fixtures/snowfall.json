@@ -1,0 +1,11 @@
+{
+  "id": "preview-snowfall",
+  "kind": "weather",
+  "occurred_at": "2026-11-28T00:00:00Z",
+  "data": {
+    "place": "Kyoto, Japan",
+    "local_name": "京都",
+    "time_zone": "Asia/Tokyo",
+    "transition": "snowfall"
+  }
+}

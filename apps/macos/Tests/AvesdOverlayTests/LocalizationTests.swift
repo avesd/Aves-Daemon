@@ -13,7 +13,9 @@ import Testing
         defer { avesd_overlay_destroy(session) }
         return try decoder.decode(OverlayPresentation.self, from: Data(String(cString: avesd_overlay_content(session)).utf8))
     }
-    let previews = try (UInt32(0)...5).map { try presentation(avesd_overlay_preview($0, options)) }
+    let previews = try OverlayPreview.allCases.map { sample in
+        try presentation(avesd_overlay_preview(UInt32(sample.descriptor.id), options))
+    }
     func eventPresentation(_ json: String) throws -> OverlayPresentation {
         try Data(json.utf8).withUnsafeBytes { bytes in
             let data = bytes.bindMemory(to: UInt8.self)
@@ -53,6 +55,9 @@ import Testing
         #expect(String(localized: SettingsText.menuSettings.resource(in: bundle, locale: locale)) == menu)
         let cacheCount = String(localized: SettingsText.cacheCount(2, "8 KB").resource(in: bundle, locale: locale))
         #expect(cacheCount.contains("2") && cacheCount.contains("8 KB"))
+        for key in Set(OverlayPreview.allCases.flatMap(\.variants)) {
+            #expect(OverlayPreview.variantTitle(key, in: bundle) != "illustration." + key)
+        }
         let rendered = previews.map { $0.localized(in: bundle, locale: locale) }
         #expect(rendered.allSatisfy { !$0.headline.isEmpty && $0.accessibility.hasSuffix(sample) })
         #expect(rendered[0].caption == "UA 839")

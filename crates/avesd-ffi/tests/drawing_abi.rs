@@ -70,5 +70,8 @@ fn native_drawing_codes_match_the_public_header() {
         Brick => "BRICK",
         Black => "BLACK",
         Clear => "CLEAR",
+        Coral => "CORAL",
+        Sage => "SAGE",
+        Sky => "SKY",
     });
 }

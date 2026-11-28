@@ -76,14 +76,14 @@ struct OverlayView: View {
     private var summary: some View {
         OverlaySummaryRow {
             if let content = state.content {
-                switch content.icon {
-                case "airline":
+                switch (state.frame.icon.isEmpty, content.icon) {
+                case (true, "airline"):
                     if let logo = state.logo {
                         Image(nsImage: logo).renderingMode(.template).resizable().scaledToFit()
                     } else {
                         Text(content.airlineCode ?? "").font(BrandTypography.code(13))
                     }
-                case "rain":
+                case (true, "rain"):
                     Image(systemName: "drop").font(.system(size: 15, weight: .regular))
                         .opacity(state.frame.fieldOpacity(0))
                 default:

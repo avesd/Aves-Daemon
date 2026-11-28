@@ -153,7 +153,9 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         if settingsController == nil {
             let settings = SettingsView(environment: environment, region: region, preferences: preferences, polling: eventPolling, localServer: localServer,
                                         updates: updates, analytics: analytics, cache: cache,
-                                        preview: { [weak self] in _ = self?.showOverlay(.preview) },
+                                        preview: { [weak self] event, variant in
+                                            _ = self?.showOverlay(.preview(event, variant: variant))
+                                        },
                                         changePrefetch: { [weak self] enabled in self?.setPrefetch(enabled) },
                                         clearCache: { [weak self] in try await self?.clearLogos() }, navigation: navigation)
             let window = NSWindow(contentViewController: NSHostingController(rootView: settings))

@@ -1,0 +1,154 @@
+use super::super::Samples;
+use crate::overlay::frame::{Canvas, Ink::*, eased};
+use std::f64::consts::TAU;
+
+struct Reed {
+    x: f64,
+    height: f64,
+    tip: f64,
+}
+
+pub struct Wind {
+    onset: f64,
+    strength: f64,
+    rhythm: f64,
+    flight: f64,
+    lift: f64,
+    reeds: [Reed; 5],
+}
+
+fn seed(c: &mut Canvas, x: f64, y: f64, angle: f64) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.begin();
+    c.mov(0., 0.);
+    c.quad(5.7, -2.4, 1.4, -3.5);
+    c.quad(0., 0., 4.1, -0.1);
+    c.close();
+    c.fill(Ivory, 0.97);
+    c.line((-1.5, 0.6), (1.6, -0.6), Brass, 1., 0.75);
+    c.restore();
+}
+
+impl Wind {
+    pub(super) fn new(random: &mut Samples) -> Self {
+        Self {
+            onset: random.range(0.36, 0.69),
+            strength: random.range(0.68, 1.05),
+            rhythm: random.range(4.3, 7.0),
+            flight: random.range(28., 46.),
+            lift: random.range(8., 19.),
+            reeds: std::array::from_fn(|i| Reed {
+                x: 17. + 13. * i as f64 + random.range(-2.7, 2.7),
+                height: random.range(14.4, 24.),
+                tip: random.range(-4.3, 2.5),
+            }),
+        }
+    }
+
+    fn gust(&self, t: f64) -> f64 {
+        let rise = eased(t, self.onset, self.onset + 0.81);
+        let settle = 1. - eased(t, self.onset + 0.82, self.onset + 1.89);
+        rise * (1. + 0.19 * ((t - self.onset - 0.45) * self.rhythm).sin() * settle)
+    }
+
+    pub(super) fn icon(&self, c: &mut Canvas, t: f64) {
+        c.line((-6.6, -8.4), (-6.6, 8.6), Silver, 1., 1.25);
+        c.line((-8.4, 8.6), (-4.6, 8.6), Ivory, 0.92, 0.95);
+        let gust = self.gust(t);
+        let section = |u: f64| {
+            let wind = self.gust(t - 0.16 * u);
+            let x = -5.4 + (5.1 + 8.1 * wind) * u;
+            let y = -5.4 + (11.6 - 11.4 * wind) * u + 1.3 * (u * std::f64::consts::PI).sin();
+            let dx = 5.1 + 8.1 * wind;
+            let dy = 11.6 - 11.4 * wind;
+            let length = dx.hypot(dy);
+            let width = 2.65 - 1.5 * u;
+            let normal = (-dy / length * width, dx / length * width);
+            ((x - normal.0, y - normal.1), (x + normal.0, y + normal.1))
+        };
+        c.line((-6.6, -7.2), (-5.0, -6.3), Brass, 1., 0.95);
+        let mut last = section(0.);
+        for i in 1..=4 {
+            let next = section(i as f64 / 4.);
+            c.face(
+                &[last.0, next.0, next.1, last.1],
+                if i % 2 == 0 { Brick } else { Ivory },
+                1.,
+                Some(Silver),
+            );
+            last = next;
+        }
+        c.line(last.0, last.1, Ivory, 0.88, 0.72);
+        c.ellipse(-7.7, -9.2, 2.2, 2.2);
+        c.fill(Brass, 0.85 + 0.12 * gust.min(1.));
+    }
+
+    fn delay(stem: &Reed) -> f64 {
+        stem.x * 0.006 + (stem.height - 14.4) * 0.009
+    }
+
+    fn tip(&self, stem: &Reed, t: f64) -> (f64, f64) {
+        let local = t - Self::delay(stem);
+        let spring = ((local - self.onset - 0.80) / 0.74).clamp(0., 1.);
+        let rebound = (spring * TAU).sin() * (1. - spring).powi(2) * stem.height / 140.;
+        let bend = self.strength * (self.gust(local) + rebound);
+        (
+            stem.x + stem.tip + stem.height * 0.83 * bend,
+            12. - stem.height * (1. - 0.30 * bend * bend),
+        )
+    }
+
+    pub(super) fn scenery(&self, c: &mut Canvas, t: f64) {
+        let first = self.reeds[0].x;
+        let last = self.reeds[4].x;
+        c.begin();
+        c.mov(first - 5., 13.2);
+        c.quad(last + 6.5, 13.2, (first + last) / 2., 11.4);
+        c.stroke(Slate, 0.94, 1.0, true);
+        for (i, stem) in self.reeds.iter().enumerate() {
+            let (x, y) = self.tip(stem, t);
+            c.begin();
+            c.mov(stem.x, 12.);
+            c.quad(x, y, stem.x - 0.4, y + 3.5);
+            c.stroke(Silver, 0.97, 1.15, true);
+            let bend = (x - stem.x) / stem.height;
+            c.begin();
+            c.mov(stem.x + 0.5, 10.);
+            c.quad(stem.x - 4.3 + 8. * bend, 1.1, stem.x - 0.8, 4.5);
+            c.quad(stem.x + 0.5, 10., stem.x - 4.3 + 2. * bend, 5.);
+            c.close();
+            c.fill(Silver, 0.78);
+            c.save();
+            c.translate(x, y);
+            c.rotate(0.12 + 0.85 * bend);
+            c.begin();
+            c.mov(0., 1.1);
+            c.quad(-0.15, -5.1, -3.1, -0.9);
+            c.quad(0., 1.1, 2.7, -2.6);
+            c.close();
+            c.fill(if i % 2 == 0 { Brass } else { Silver }, 1.);
+            c.line((-0.1, -3.9), (-0.4, -6.2), Ivory, 0.82, 0.70);
+            c.line((0.25, -2.), (2.2, -4.7), Silver, 0.82, 0.72);
+            c.restore();
+        }
+        // The seed leaves the actual tip at release; its flight then has its own clock.
+        let stem = &self.reeds[4];
+        let release = self.onset + Self::delay(stem) + 0.86;
+        let (x, y) = self.tip(stem, t.min(release));
+        let p = ((t - release) / 1.12).clamp(0., 1.);
+        let coast = p * (1.30 - 0.30 * p);
+        let bend = (x - stem.x) / stem.height;
+        let (tip_dx, tip_dy) = (0.12 + 0.85 * bend).sin_cos();
+        c.save();
+        c.opacity(1. - eased(p, 0.76, 1.));
+        seed(
+            c,
+            x + 4.7 * tip_dx + self.flight * coast,
+            y - 4.7 * tip_dy - self.lift * (p * 2.05).sin() + 4. * p * p,
+            -0.58 + 0.62 * bend + 1.32 * p + 0.26 * (TAU * p).sin(),
+        );
+        c.restore();
+    }
+}

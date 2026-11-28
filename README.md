@@ -1,6 +1,6 @@
 # Aves Daemon
 
-A quiet, playful desktop tool. The macOS prototype shows aircraft flyovers, rain showers, sunrises, bridge lifts, turning tides, and last trains at the screen edge and keeps keyboard focus in the active app.
+A quiet, playful desktop tool. The macOS prototype shows aircraft flyovers, changes in the weather, sunrises, bridge lifts, turning tides, and last trains at the screen edge and keeps keyboard focus in the active app.
 
 On macOS, scripts can also prepare events or display a personal note through the optional [local Murmur server](apps/macos/README.md#local-server).
 
@@ -22,7 +22,7 @@ Native clients own their windows and input. The Rust core handles playback and d
 
 ## Event data and playback
 
-The macOS display preview uses the flyover from the six [sample events](crates/avesd-events/fixtures/).
+In macOS Display settings, choose a [sample event](crates/avesd-events/fixtures/) to replay it. The shared [illustration catalog](crates/avesd-core/src/overlay/effects/variants.rs) registers named drawing constructors for each event. Live playback and automatic previews sample that catalog once per playback. A named preview uses the same constructor and motion seed. To add an illustration, register it with its event and translate its preview label in the native client.
 
 The [overlay core](crates/avesd-core/src/overlay/) derives language-independent presentation data and a seeded playback instance from one event. The native client formats event text in the user's language. Each [effect](crates/avesd-core/src/overlay/effects/) emits ordered vector commands for the icon and the surrounding scenery. The playback clock controls field visibility, hover expansion, dismissal, and Reduce Motion.
 

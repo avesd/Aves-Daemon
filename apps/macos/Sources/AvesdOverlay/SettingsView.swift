@@ -63,7 +63,7 @@ struct SettingsView: View {
     let updates: SoftwareUpdates
     @ObservedObject var analytics: UsageAnalytics
     let cache: AirlineLogoCache?
-    let preview: () -> Void
+    let preview: (OverlayPreview, String?) -> Void
     let changePrefetch: (Bool) -> Void
     let clearCache: () async throws -> Void
 
@@ -75,6 +75,8 @@ struct SettingsView: View {
     @State private var revision = 0
     @State private var showingAbout = false
     @State private var clearing = false
+    @State private var previewEvent: OverlayPreview = .flyover
+    @State private var previewVariant: String?
     @State private var errorMessage: String?
 
     private var accent: Color {
@@ -154,7 +156,7 @@ struct SettingsView: View {
                                     : Color(red: 0.92, green: 0.94, blue: 0.96))
     }
 
-    private var displaySettings: some View {
+    @ViewBuilder private var displaySettings: some View {
         SettingsRow(label: SettingsText.displayDuration.string) {
             Picker(SettingsText.displayDuration.string, selection: $preferences.displaySeconds) {
                 ForEach(DaemonPreferences.durations, id: \.self) { seconds in
@@ -162,7 +164,35 @@ struct SettingsView: View {
                 }
             }
             .labelsHidden().pickerStyle(.segmented).fixedSize()
-            Button(SettingsText.displayPreview.string, action: preview)
+        }
+        let variants = previewEvent.variants
+        let play = Button(SettingsText.displayPreview.string) { preview(previewEvent, previewVariant) }
+        SettingsRow(label: SettingsText.displayPreviewEvent.string) {
+            Picker(SettingsText.displayPreviewEvent.string, selection: Binding(
+                get: { previewEvent },
+                set: { event in
+                    previewEvent = event
+                    previewVariant = nil
+                }
+            )) {
+                ForEach(OverlayPreview.allCases, id: \.self) { sample in
+                    Text(sample.descriptor.title.string).tag(sample)
+                }
+            }
+            .labelsHidden().pickerStyle(.menu)
+            if variants.count <= 1 { play }
+        }
+        if variants.count > 1 {
+            SettingsRow(label: SettingsText.displayPreviewIllustration.string) {
+                Picker(SettingsText.displayPreviewIllustration.string, selection: $previewVariant) {
+                    Text(SettingsText.displayRandomIllustration.string).tag(nil as String?)
+                    ForEach(variants, id: \.self) { key in
+                        Text(OverlayPreview.variantTitle(key)).tag(Optional(key))
+                    }
+                }
+                .labelsHidden().pickerStyle(.menu)
+                play
+            }
         }
     }
 

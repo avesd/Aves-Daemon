@@ -1,0 +1,11 @@
+{
+  "id": "preview-rising_wind",
+  "kind": "weather",
+  "occurred_at": "2026-11-28T08:00:00Z",
+  "data": {
+    "place": "Singapore",
+    "local_name": "新加坡",
+    "time_zone": "Asia/Singapore",
+    "transition": "rising_wind"
+  }
+}

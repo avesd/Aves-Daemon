@@ -1,6 +1,20 @@
 import AvesdEnvironment
 import Foundation
 
+enum WeatherTransition: String, Decodable {
+    case snowfall
+    case clearingAfterRain = "clearing_after_rain"
+    case risingWind = "rising_wind"
+
+    var title: CatalogText {
+        switch self {
+        case .snowfall: OverlayText.weatherSnowfall
+        case .clearingAfterRain: OverlayText.weatherClearingAfterRain
+        case .risingWind: OverlayText.weatherRisingWind
+        }
+    }
+}
+
 struct OverlayContent {
     var icon = "artwork"
     var headline = "", secondary = "", trailing = "", title = "", caption = "", accessibility = ""
@@ -38,6 +52,7 @@ struct OverlayPresentation: Decodable {
     private enum Trend: String, Decodable { case intensifying, easing, steady }
     private enum Change: Decodable {
         case raining
+        case weather(transition: WeatherTransition)
         case rain(trend: Trend, previous: Intensity, current: Intensity)
         case rainReading(intensity: Intensity, previous: Bool)
         case sunriseSame, sunriseEarlier(minutes: Int), sunriseLater(minutes: Int)
@@ -95,6 +110,9 @@ struct OverlayPresentation: Decodable {
             var label = text(OverlayText.rowEvent)
             let detail: String
             switch change {
+            case .weather(let transition):
+                content.secondary = text(transition.title)
+                detail = content.secondary
             case .raining:
                 content.icon = "rain"
                 content.secondary = text(OverlayText.rainCurrent)

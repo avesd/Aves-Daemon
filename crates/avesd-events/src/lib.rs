@@ -6,6 +6,7 @@ pub mod note;
 pub mod rain;
 pub mod sunrise;
 pub mod turning_tide;
+pub mod weather;
 
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,7 @@ pub struct Event {
 pub enum Payload {
     Flyover(flyover::Flyover),
     Rain(rain::Rain),
+    Weather(weather::Weather),
     Sunrise(sunrise::Sunrise),
     BridgeLift(bridge_lift::BridgeLift),
     TurningTide(turning_tide::TurningTide),

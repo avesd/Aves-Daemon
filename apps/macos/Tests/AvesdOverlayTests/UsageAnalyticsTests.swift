@@ -15,7 +15,7 @@ import Testing
         let fresh = UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults,
                                    environment: [:], makeConfiguration: unexpectedConfiguration)
         fresh.appStarted()
-        #expect(!fresh.isEnabled && fresh.overlayShown(.preview) == nil)
+        #expect(!fresh.isEnabled && fresh.overlayShown(.preview(.flyover)) == nil)
 
         defaults.set(true, forKey: "shareAnonymousUsageStatistics")
         for (key, channel) in ChannelProfile.all where key != "release" {
@@ -23,7 +23,7 @@ import Testing
                                            environment: [:], makeConfiguration: unexpectedConfiguration)
             analytics.setEnabled(true)
             analytics.appStarted()
-            #expect(!analytics.isEnabled && analytics.overlayShown(.preview) == nil)
+            #expect(!analytics.isEnabled && analytics.overlayShown(.preview(.flyover)) == nil)
         }
     }
 }
@@ -40,7 +40,7 @@ func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
         analytics.appStarted()
         analytics.setEnabled(true)
         #expect(analytics.isDisabledByDoNotTrack)
-        #expect(!analytics.isEnabled && analytics.overlayShown(.preview) == nil)
+        #expect(!analytics.isEnabled && analytics.overlayShown(.preview(.flyover)) == nil)
 
         for environment in [[:], ["DO_NOT_TRACK": "0"]] {
             let nextLaunch = UsageAnalytics(isAvailable: true, defaults: defaults, environment: environment)
@@ -108,10 +108,10 @@ func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
         for (time, point) in [(0.1, inside), (0.3, inside), (0.6, .zero), (0.9, inside), (1.2, inside)] {
             try #require(overlay.advance(to: start + .seconds(time), pointer: point))
         }
-        let expandPreview = analytics.overlayShown(.preview)
+        let expandPreview = analytics.overlayShown(.preview(.flyover))
         analytics.setEnabled(false)
         expandPreview?()
-        #expect(analytics.overlayShown(.preview) == nil)
+        #expect(analytics.overlayShown(.preview(.flyover)) == nil)
         #expect(!UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults, environment: [:]).isEnabled)
         analytics.setEnabled(true)
         _ = analytics.overlayShown(.event(note, source: .poll))
