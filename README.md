@@ -76,8 +76,9 @@ Aircraft data comes from [adsb.lol](https://www.adsb.lol/) under [ODbL 1.0](http
 
 ## macOS client releases
 
-The client owns [apps/macos/version.json](apps/macos/version.json). From the
-root, use `make changeset TARGET=apps/macos BUMP=minor SUMMARY="Describe the client change."`
+The client owns [apps/macos/version.json](apps/macos/version.json). After validating
+a change to client behavior, [record or update its pending changeset](.agents/skills/stage-changeset/SKILL.md) before handoff.
+From the root, use `make changeset TARGET=apps/macos BUMP=minor SUMMARY="Describe the client change."`
 or choose the client in the interactive `make changeset` prompt.
 Preview with `make version-dry-run TARGET=apps/macos` and apply with
 `make version-packages TARGET=apps/macos`. The client keeps its quarterly
