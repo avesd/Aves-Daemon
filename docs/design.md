@@ -46,10 +46,7 @@ rain, a folding umbrella, a sparrow leaving shelter and a rainbow all convey
 the same observation. Event facts still determine details such as the
 railway region, departure time and direction of the tide.
 
-The Local build lists each playable illustration on one settings page. Use Replay
-Last Preview to compare the same gesture with the same seed, or export it as a
-GIF. The Test and Release builds use live event playback. Preview samples and
-controls are compiled for Local.
+Use [playback previews](../apps/macos/README.md#playback-previews) to compare a gesture with a fixed seed.
 
 In a rain shower, the first drop has a dependable landing point. Later drops
 vary in timing and position, and each ripple begins where its own drop lands.

@@ -8,17 +8,7 @@ Read the [design principles](docs/design.md) when designing or reviewing a scree
 
 ## Source layout
 
-| Path | Purpose |
-| --- | --- |
-| [apps/macos](apps/macos/) | Native macOS client |
-| [apps/windows](apps/windows/) | Native Windows client |
-| [apps/linux](apps/linux/) | Native Linux client |
-| [crates/avesd-events](crates/avesd-events/) | Event models used by the desktop overlays |
-| [crates/avesd-core](crates/avesd-core/) | Rust library for product logic shared across platforms |
-| [crates/avesd-ffi](crates/avesd-ffi/) | Native C ABI for calling the Rust core from Swift |
-
-Future iOS and Android clients belong in `apps/ios/` and `apps/android/` when development begins.
-Native clients own their windows and input. The Rust core handles playback and drawing.
+[macOS](apps/macos/README.md), [Windows](apps/windows/README.md) and [Linux](apps/linux/README.md) own their native windows and input. The [Rust core](crates/avesd-core/) owns playback and drawing, [avesd-events](crates/avesd-events/) defines the event model, and the [C ABI](crates/avesd-ffi/include/avesd.h) connects Swift to the core.
 
 ## Event data and playback
 
@@ -46,28 +36,9 @@ can run side by side. Run `make` to list the available targets.
 
 ## Maintenance
 
-Run `make update-preview` to see candidate Swift package versions, GitHub Action commit SHAs,
-the Rust compiler, and the CI Xcode version. It reads upstream metadata and leaves the worktree intact.
+Run `make update-preview` to review candidate toolchain, dependency and Actions updates. On macOS, `make update-all` applies them, validates the workspace and builds the Release app. It requires the pinned Node and pnpm versions, installed dependencies, rustup, and Xcode with Swift 6.2 or newer. See the [maintenance targets](make/maintenance.mk) for individual steps. Set `GH_TOKEN` if upstream metadata requests hit the anonymous GitHub rate limit.
 
-Run `make update-all` on macOS with the project Node and pnpm versions, installed Node
-dependencies, rustup, and Xcode with Swift 6.2 or newer. It runs these targets in order.
-
-| Target | Effect |
-| --- | --- |
-| `update-toolchains` | Check the selected local Swift toolchain, install the current stable Rust compiler and rustfmt with rustup, and record it in `rust-toolchain.toml`. Refresh `.xcode-version` from the default Xcode for the macOS runner named in the release workflow. |
-| `update-dependencies` | Resolve the latest stable PostHog and Sparkle releases, including Sparkle's published ZIP checksum. Update `Package.swift` and `Package.resolved` after SwiftPM succeeds. Run `cargo update` within the workspace's manifest constraints and `pnpm update --latest` for Node dependencies. |
-| `update-actions` | Resolve workflow actions pinned to versions or commit SHAs to their latest stable releases. Write full commit SHAs and refresh existing version comments. Set `GH_TOKEN` if you need authenticated GitHub API rate limits. |
-| `validate`, `build-macos-release` | Run the maintenance, ABI, and native tests, then build the Release app with its updater. |
-
-Rustup selects the pinned compiler in this repository. The workspace's `rust-version` declares
-its minimum supported Rust version. On macOS the local build uses the installed Xcode selected
-by `DEVELOPER_DIR` or `xcode-select`. The release runner selects the Xcode in `.xcode-version`.
-To choose a different Xcode for one local command, prefix it with
-`DEVELOPER_DIR=/path/to/Xcode.app/Contents/Developer`.
-
-The shared `make organize update-all iud` sequence also formats the Rust workspace first
-and finishes with a pnpm install, in-range update, and deduplication. Each target stops at
-the first error. Earlier successful steps remain available for review and retry.
+Rustup selects the pinned compiler. The workspace's `rust-version` declares its minimum supported compiler. Local builds use the Xcode selected by `DEVELOPER_DIR` or `xcode-select`. Release builds on CI use `.xcode-version`.
 
 ## Credits
 

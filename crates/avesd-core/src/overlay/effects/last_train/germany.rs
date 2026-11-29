@@ -66,7 +66,6 @@ pub(super) fn scenery(c: &mut Canvas, t: f64) {
     }
     c.line((12., 9.), (132., 9.), Silver, 0.83, 1.);
 
-    // Doors close at the platform. The train is still accelerating as its tail exits.
     let door_gap = 0.48 + 2.45 * (1. - eased(t, 0.68, 1.02));
     let departure = ((t - 1.04) / 1.28).clamp(0., 1.);
     c.save();

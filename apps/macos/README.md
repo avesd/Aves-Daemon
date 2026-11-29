@@ -12,7 +12,7 @@ Use the Node version in the root `.nvmrc` and run `pnpm install --frozen-lockfil
 
 Each macOS user can run one instance of each channel. Opening another copy of the same channel brings its settings forward. Hover over the menu bar item for the channel, version, and build number. Each channel has its own preferences, playback history, cache, local event database, and Keychain token. The ports spell the names on a telephone keypad.
 
-The [channel profiles](Sources/AvesdEnvironment/channels.json) define the bundle identities, ports, badges, build defaults, and availability of software updates and usage statistics. Make, SwiftPM, and the bundle configuration script use the selected profile when building the app. The [AvesdEnvironment module](Sources/AvesdEnvironment/AppEnvironment.swift) embeds the same profiles and selects one at startup by bundle ID. The standalone executable selects Local. The app passes that environment's URLs, preferences, and capabilities to the features that use them.
+The [channel profiles](Sources/AvesdEnvironment/channels.json) define bundle IDs, capabilities and build defaults. The standalone executable uses Local.
 
 Run `make run-macos` from the repository root (or `make run` here) to rebuild and restart Local. To run an optimized Local build, use `make run-macos CONFIGURATION=release`. Test and Release use release optimization by default. Open their app bundles to run them alongside Local.
 
@@ -40,39 +40,17 @@ preview="apps/macos/.build/Aves Daemon Local.app/Contents/MacOS/AvesdOverlay"
 
 The optional final argument sets the summary hold to 3, 5 or 8 seconds (default 5). A sample without a variant uses its normal selection for the seed. The command prints the resolved variant, seed and output path. Use the same app language, variant, seed and hold when comparing two builds.
 
-Rain events choose between drops rippling beneath the icon, beads merging and running along a window sill, and a drop bouncing from an umbrella across the summary. An explicit current intensity of `none` opens on the static precipitation summary. Events share the same screen position, summary width, hover behavior, and display duration.
+See the [design guide](../../docs/design.md) for the illustrations' shared behavior.
 
-Events use the [shared event and playback contracts](../../README.md#event-data-and-playback). The [session adapter](Sources/AvesdOverlay/Overlay/OverlaySession.swift) measures the native hover area and reads one frame per tick. The [Canvas renderer](Sources/AvesdOverlay/Overlay/ArtworkCanvas.swift) paints the two artwork layers while SwiftUI manages text, accessibility, and window layout.
-
-The summary row provides a 20-point icon slot and a separate information slot. Each gesture shares its origin with the icon and can extend into the surrounding panel. Observation summaries give the event and time priority when a long place name needs truncation. The details show the full place name. The resting icon stays in the row when the details open.
-
-Hover details use the event already on screen. A flight can show pressure altitude in feet and ground speed in knots. Tower Bridge can identify the vessel and its direction. Sunrise can show the length of daylight. Tides can show the next predicted high or low, its time and the predicted range. A last train can show the next first train to the same destination from this station on the same line and direction. The panel gives its scheduled date and time in the station’s time zone and the elapsed time between the two departures. Missing details are omitted. Local previews include an overnight gap in Tokyo and a two-week gap in Germany.
-
-| Event | Sample | Gesture |
-| --- | --- | --- |
-| Snow begins | Kyoto at 09:00 | A turning snow crystal catches on a twig as smaller flakes settle along it. |
-| Clearing after rain | London at 14:00 | A wet umbrella folds, a sparrow hops out from an eave, or a rainbow appears as the shower recedes. |
-| Wind picking up | Singapore at 16:00 | A gust fills a windsock and bends the reeds, swings a glass chime by its paper strip, spins a folded pinwheel, pulls a kite line taut, or sweeps sand over a shorebird’s tracks. One print survives behind a stone. |
-| Sunrise | Lisbon at 07:26 | First light catches a lighthouse lantern and casts a long shadow from the tower. |
-| Bridge lift | Tower Bridge at 15:40 | Two rigid truss leaves rotate around their bearings. The near stone tower and its complete suspension approach remain in the icon slot. |
-| Turning tide | Saint-Malo at 16:08 | A moored boat pulls on its line, water crosses harbor steps, foam washes over a scallop, or a rock pool connects to the sea. Each follows the reported tide direction. |
-| Last train | Ueno Station at 23:54 | The Japanese departure tiles flip to blank and the icon turns from 発 to 終. |
-
-Snow bends a small twig at contact, and the last reed releases its seed as it rebounds.
-
-Last trains use the railway region in the event. The five current gestures share the same panel and show the full destination in the summary or details. A Japanese split-flap board uses a complete short local name when it fits. A Korean 막차 sign clears its dot-matrix departure time. A French station clock ticks to the departure minute as its line rolls off the Départs board. A German carriage diagram pulls away from the platform sections. A New York commuter ticket receives a punch and slips away. Times on the artwork come from the event's station time zone.
+Hover details use the event already on screen. A last train can include the first subsequent departure for the same line, direction, boarding station and destination. Times use the station's time zone.
 
 For local playback, set the optional `data.rail_region` to `JP`, `KR`, `FR`, `DE` or `US-NY`. Events with a missing or unfamiliar region open directly on the readable summary with a static train icon. Reduce Motion shows each supported region's resting icon and the full summary immediately.
 
-The plane enters from outside the panel and its last contrail clears the right edge. The lighthouse, bridge tower, and other illustrated icons gradually appear in place. Once the gesture settles, the summary stays for the selected duration (five seconds by default), fading in place over the last half second.
-
-Rest the pointer on the summary for 150 ms, even during the opening gesture, to reveal the remaining text and open the details. A fine line traces the frame clockwise as the background fills in behind the stationary summary over 460 ms. Moving away closes the details and leaves the revealed text readable. Hovering during dismissal restores the summary smoothly from its current brightness.
+Hovering opens the details below the summary. Moving away closes them.
 
 When an event has a destination, its expanded details end with a text link. Click the link or choose its named action in VoiceOver on the event summary. For weather, macOS opens Weather at the event coordinates and falls back to Windy if the system cannot open the link. Hovering preserves keyboard focus. Clicks anywhere outside the link pass through to the app underneath.
 
 A new preview or incoming event gives the visible event a short fade before the next gesture begins. If several arrive during that fade, the newest takes its place. With Reduce Motion enabled, the complete summary appears in place, the details switch directly between closed and open, and replacements appear immediately.
-
-The click-through AppKit panel hosts a SwiftUI view. The summary stays anchored as the frame reveals the details below it. SwiftUI lays out the text and draws the plane and contrails in a Canvas.
 
 ## Live playback
 

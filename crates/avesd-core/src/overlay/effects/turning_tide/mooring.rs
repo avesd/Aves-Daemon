@@ -12,7 +12,6 @@ pub(in crate::overlay::effects) fn draw(
     let fall = if rising { 1. - fall } else { fall };
     let moving = 4. * fall * (1. - fall);
     let heave = (t * 2.1 + v).sin() * moving;
-    // At low water the bow is pulled slightly closer to the fixed quay.
     let x = (room - 28.).clamp(32., 125.) + v * 4. - 4. * fall;
     let level = 5. + 42. * fall + 0.48 * heave;
     let roll = -0.035 + 0.067 * fall + 0.020 * heave;
@@ -49,7 +48,6 @@ pub(in crate::overlay::effects) fn draw(
         c.line((-5.3, -0.9), (-2.9, -0.9), Silver, 1., 1.45);
         c.ellipse(-3.5, -3.5, 7., 8.);
         c.stroke(Ivory, 1., 1.4, false);
-        // The short rope settles back against the ring as the boat clears.
         rope(c, 0., collar * (0.33 + 0.67 * depart));
         return;
     }

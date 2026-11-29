@@ -203,7 +203,6 @@ impl Wind {
         if p >= 1. {
             return;
         }
-        // Briefly follow the springing head as the wind takes the seed's weight.
         let (x, y) = self.tip(stem, release.min(t) + 0.12 * (1. - (-7.5 * p).exp()));
         let drift = p * (1. - (-5. * p).exp());
         let bend = (x - stem.x) / stem.height;

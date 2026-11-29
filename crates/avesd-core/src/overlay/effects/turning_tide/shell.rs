@@ -95,7 +95,6 @@ fn scene(c: &mut Canvas, m: Moment) {
         c.quad(front - 6. + 1.4 * lap, 19.5, front - 7.6, 14.);
     };
     foam(c);
-    // The thin wash tapers out behind the leading foam.
     let back = (front + 32.).min(end + 7.);
     c.quad(back, 11., back - 3., 18.);
     c.to(back, -8.);
