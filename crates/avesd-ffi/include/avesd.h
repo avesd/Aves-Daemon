@@ -90,6 +90,8 @@ AvesdOverlaySession *avesd_overlay_create(const uint8_t *json, size_t size, Aves
 // Local builds expose a flat JSON catalog with process lifetime. An index belongs
 // to this catalog and is never persisted. An unknown index returns NULL.
 const char *avesd_local_preview_catalog(void);
+// Resolve a random row to its named row for this seed. Unknown indices return SIZE_MAX.
+size_t avesd_local_preview_resolve(size_t index, uint64_t seed);
 AvesdOverlaySession *avesd_local_preview_play(size_t index, AvesdOverlayOptions options);
 #endif
 bool avesd_overlay_uses_text_line(const AvesdOverlaySession *session);

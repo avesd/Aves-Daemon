@@ -40,14 +40,22 @@ pub fn variant_keys(payload: &Payload) -> Vec<&'static str> {
     with_variants(payload, |variants| variants.iter().map(|v| v.key).collect())
 }
 
+fn choose<'a, 'b>(variants: &'a [Variant<'b>], seed: u64) -> &'a Variant<'b> {
+    // Choosing an illustration leaves its motion stream at the original seed.
+    Random::new(!seed)
+        .choose(variants)
+        .expect("every event has artwork")
+}
+
 pub(super) fn random(payload: &Payload, seed: u64, time: &str) -> Effect {
     with_variants(payload, |variants| {
-        // Choosing an illustration leaves its motion stream at the original seed.
-        let variant = Random::new(!seed)
-            .choose(variants)
-            .expect("every event has artwork");
-        (variant.build)(seed, time)
+        (choose(variants, seed).build)(seed, time)
     })
+}
+
+#[cfg(feature = "local-previews")]
+pub fn selected_variant_key(payload: &Payload, seed: u64) -> &'static str {
+    with_variants(payload, |variants| choose(variants, seed).key)
 }
 
 #[cfg(feature = "local-previews")]

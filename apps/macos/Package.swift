@@ -48,6 +48,7 @@ let package = Package(
         .testTarget(
             name: "AvesdOverlayTests",
             dependencies: ["AvesdEnvironment", "AvesdOverlay", .product(name: "PostHog", package: "posthog-ios")],
+            swiftSettings: localPreviewSettings,
             linkerSettings: [
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "\(rustLibraryDirectory)/debug"], .when(configuration: .debug)),
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "\(rustLibraryDirectory)/release"], .when(configuration: .release))

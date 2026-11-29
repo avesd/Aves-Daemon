@@ -36,8 +36,27 @@ enum SettingsPage: CaseIterable, Identifiable {
 final class SettingsNavigation: ObservableObject {
     @Published var page: SettingsPage = .display
     #if AVESD_LOCAL_PREVIEWS
-    let playPreview: (LocalPreview) -> Void
-    init(playPreview: @escaping (LocalPreview) -> Void) { self.playPreview = playPreview }
+    @Published private(set) var lastPreview: PreviewSelection?
+    private let present: (PreviewSelection, @escaping (OverlaySession.Presentation) -> Void) -> Void
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults, present: @escaping (PreviewSelection, @escaping (OverlaySession.Presentation) -> Void) -> Void) {
+        self.defaults = defaults
+        self.present = present
+        if let data = defaults.data(forKey: "lastLocalPreview"),
+           let saved = try? JSONDecoder().decode(PreviewSelection.self, from: data),
+           DaemonPreferences.durations.contains(saved.holdSeconds), saved.entry != nil {
+            lastPreview = saved
+        }
+    }
+
+    func playPreview(_ selection: PreviewSelection) {
+        present(selection) { [weak self] result in
+            guard let self, result == .shown, selection != lastPreview else { return }
+            lastPreview = selection
+            defaults.set(try? JSONEncoder().encode(selection), forKey: "lastLocalPreview")
+        }
+    }
     #endif
 }
 
@@ -108,7 +127,8 @@ struct SettingsView: View {
                     case .polling: PollingSettings(preferences: preferences)
                     case .maintenance: maintenanceSettings
                     #if AVESD_LOCAL_PREVIEWS
-                    case .previews: LocalPreviews(play: navigation.playPreview)
+                    case .previews: LocalPreviews(last: navigation.lastPreview, holdSeconds: preferences.displaySeconds,
+                                                  play: navigation.playPreview)
                     #endif
                     }
                 }

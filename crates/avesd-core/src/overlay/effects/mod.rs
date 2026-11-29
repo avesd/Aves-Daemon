@@ -11,7 +11,7 @@ mod turning_tide;
 mod variants;
 mod weather;
 #[cfg(feature = "local-previews")]
-pub use variants::{named_effect, variant_keys};
+pub use variants::{named_effect, selected_variant_key, variant_keys};
 pub use weather::WeatherEffect;
 
 use super::frame::{Canvas, eased};

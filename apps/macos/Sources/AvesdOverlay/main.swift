@@ -13,8 +13,9 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
     private let eventPolling: EventPolling
     private let localEvents: LocalEventStore
     #if AVESD_LOCAL_PREVIEWS
-    private lazy var navigation = SettingsNavigation { [weak self] entry in
-        _ = self?.showOverlay(.preview(entry))
+    private lazy var navigation = SettingsNavigation(defaults: environment.preferences) { [weak self] selection, resolve in
+        guard let entry = selection.entry else { return }
+        _ = self?.showOverlay(.preview(entry), duration: selection.holdSeconds, seed: selection.seed, resolve: resolve)
     }
     #else
     private let navigation = SettingsNavigation()
@@ -192,11 +193,12 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         try await cache?.clear()
     }
 
-    private func showOverlay(_ input: OverlaySession.Input, expires: TimeInterval? = nil,
+    private func showOverlay(_ input: OverlaySession.Input, duration: Int? = nil, seed: UInt64 = .random(in: .min ... .max),
+                             expires: TimeInterval? = nil,
                              resolve: @escaping (OverlaySession.Presentation) -> Void = { _ in }) -> Bool {
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return false }
         let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        guard state.play(input, reduced: reduced, duration: TimeInterval(preferences.displaySeconds), expires: expires,
+        guard state.play(input, reduced: reduced, duration: TimeInterval(duration ?? preferences.displaySeconds), seed: seed, expires: expires,
                          resolve: { [weak self] result in
             if result == .shown { self?.presentOverlay(input, on: screen) }
             resolve(result)
@@ -238,6 +240,23 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         }
     }
 }
+
+#if AVESD_LOCAL_PREVIEWS
+if let flag = CommandLine.arguments.firstIndex(of: "--export-preview") {
+    let arguments = Array(CommandLine.arguments.dropFirst(flag + 1))
+    Task { @MainActor in
+        do {
+            try await PreviewGIF.run(arguments: arguments)
+            exit(EXIT_SUCCESS)
+        } catch {
+            FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+            exit(EXIT_FAILURE)
+        }
+    }
+    RunLoop.main.run()
+    exit(EXIT_FAILURE)
+}
+#endif
 
 private let environment = AppEnvironment()
 do {

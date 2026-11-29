@@ -3,6 +3,41 @@ import Foundation
 import Testing
 @testable import AvesdOverlay
 
+#if AVESD_LOCAL_PREVIEWS
+@MainActor
+@Test func replayRestoresTheNamedIllustrationThatWasShown() throws {
+    let suite = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var resolve: ((OverlaySession.Presentation) -> Void)?
+    let navigation = SettingsNavigation(defaults: defaults) { _, reply in resolve = reply }
+    let random = try #require(LocalPreview.all.first { $0.key == "rising_wind/random" })
+    let shown = random.selection(holdSeconds: 3, seed: .max)
+    #expect(shown.key != random.key)
+    navigation.playPreview(shown)
+    resolve?(.shown)
+    navigation.playPreview(random.selection(holdSeconds: 8, seed: 42))
+    resolve?(.superseded)
+    var replay: PreviewSelection?
+    let reopened = SettingsNavigation(defaults: defaults) { selection, _ in replay = selection }
+    reopened.playPreview(try #require(reopened.lastPreview))
+    let saved = try #require(replay)
+    #expect(saved == shown)
+
+    func scene(_ entry: LocalPreview, seed: UInt64) throws -> Data {
+        let session = OverlaySession()
+        let start = ContinuousClock.now
+        try #require(session.play(.preview(entry), reduced: false, duration: 3, seed: seed, at: start))
+        try #require(session.advance(to: start + .milliseconds(1400), pointer: .zero))
+        return session.frame.scenery.withUnsafeBytes { Data($0) }
+    }
+    let original = try scene(random, seed: .max)
+    let restored = try scene(try #require(saved.entry), seed: saved.seed)
+    #expect(!original.isEmpty)
+    #expect(restored == original)
+}
+#endif
+
 @MainActor
 @Test func flyoverClearsSceneryAndPreservesEarlierFrames() throws {
     let overlay = OverlaySession()

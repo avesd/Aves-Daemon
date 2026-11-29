@@ -26,7 +26,19 @@ Event dictionaries live in `Localization/Dictionaries/<Event>/`. Each catalog co
 
 ## Playback previews
 
-In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each click starts a new playback using the selected display duration and the system's Reduce Motion preference.
+In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each row click picks a fresh seed and uses the selected display duration.
+
+**Replay Last Preview** reuses the sample, the illustration actually shown, its seed and its display duration, including after reopening Local. **Export GIF…** saves that selection from the opening frame through dismissal. Playback and export from Settings follow the current Reduce Motion preference. GIFs use the native overlay on a dark background at 25 frames per second. Flight GIFs display the airline code so exports work offline even on a Mac with an empty logo cache.
+
+To compare builds, the Local executable also exports an uninterrupted animation with an explicit seed. Run `make build-macos` and the following commands at the repository root.
+
+```sh
+preview="apps/macos/.build/Aves Daemon Local.app/Contents/MacOS/AvesdOverlay"
+"$preview" --export-preview --list
+"$preview" --export-preview rising_wind/kite_line 194831 kite.gif 3
+```
+
+The optional final argument sets the summary hold to 3, 5 or 8 seconds (default 5). A sample without a variant uses its normal selection for the seed. The command prints the resolved variant, seed and output path. Use the same app language, variant, seed and hold when comparing two builds.
 
 Rain events choose between drops rippling beneath the icon, beads merging and running along a window sill, and a drop bouncing from an umbrella across the summary. An explicit current intensity of `none` opens on the static precipitation summary. Events share the same screen position, summary width, hover behavior, and display duration.
 
