@@ -15,12 +15,12 @@ final class LocalMurmurServer: ObservableObject {
     private let port: UInt16
     private let credential: (_ reset: Bool) throws -> String
     private let allowsTrigger: () -> Bool
-    private let trigger: (String, Data) -> EventPolling.TriggerResult
+    private let trigger: (String, Data, TimeInterval?) -> EventPolling.TriggerResult
     private let onReady: () -> Void
     private var listener: LoopbackHTTPListener?
 
     init(port: UInt16, events: LocalEventStore, credential: @escaping (Bool) throws -> String,
-         allowsTrigger: @escaping () -> Bool, trigger: @escaping (String, Data) -> EventPolling.TriggerResult,
+         allowsTrigger: @escaping () -> Bool, trigger: @escaping (String, Data, TimeInterval?) -> EventPolling.TriggerResult,
          onReady: @escaping () -> Void) {
         self.port = port
         self.events = events
@@ -112,7 +112,7 @@ final class LocalMurmurServer: ObservableObject {
             expires = date
         }
         if immediate {
-            let result = trigger(event.id, request.body)
+            let result = trigger(event.id, request.body, expires?.timeIntervalSince1970)
             if result == .unavailable { return .error(503, "playback_unavailable") }
             return .json(200, ["id": event.id, "status": result.rawValue])
         }

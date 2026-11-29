@@ -31,33 +31,49 @@ struct OverlayDetailLinkRegion: Equatable {
 }
 
 // WindowServer passes clicks through the entire main panel. Only this child accepts a click.
-final class OverlayDetailLinkPanel: OverlayPanel {
-    private let targetView = LinkTargetView()
+@MainActor
+final class OverlayDetailLinkPresenter {
+    private let activate: (OverlayDetailLink) -> Void
+    private var panel: OverlayPanel?
+    private lazy var targetView = LinkTargetView()
 
     init(activate: @escaping (OverlayDetailLink) -> Void) {
-        super.init(size: .zero)
+        self.activate = activate
+    }
+
+    private func panelForPresentation() -> OverlayPanel {
+        if let panel { return panel }
+        let panel = OverlayPanel(size: .zero)
         // A completely clear window also passes mouse events through its content.
-        backgroundColor = NSColor(white: 0, alpha: 0.01)
+        panel.backgroundColor = NSColor(white: 0, alpha: 0.01)
         targetView.activate = activate
         targetView.setAccessibilityElement(false)
-        contentView = targetView
-        setAccessibilityElement(false)
+        panel.contentView = targetView
+        panel.setAccessibilityElement(false)
+        self.panel = panel
+        return panel
+    }
+
+    private func hide() {
+        guard let panel else { return }
+        targetView.link = nil
+        if panel.parent != nil { panel.orderOut(nil) }
     }
 
     func place(_ region: OverlayDetailLinkRegion?, above overlay: NSWindow) {
         guard let region, overlay.isVisible else {
-            targetView.link = nil
-            if parent != nil { orderOut(nil) }
+            hide()
             return
         }
         let bounds = region.bounds
         let local = NSRect(x: bounds.minX, y: overlay.frame.height - bounds.maxY,
                            width: bounds.width, height: bounds.height)
         let visible = local.intersection(NSRect(origin: .zero, size: overlay.frame.size))
-        guard !visible.isEmpty else { place(nil, above: overlay); return }
+        guard !visible.isEmpty else { hide(); return }
+        let panel = panelForPresentation()
         targetView.link = region.link
-        setFrame(overlay.convertToScreen(visible), display: true)
-        if parent !== overlay { overlay.addChildWindow(self, ordered: .above) }
+        panel.setFrame(overlay.convertToScreen(visible), display: true)
+        if panel.parent !== overlay { overlay.addChildWindow(panel, ordered: .above) }
     }
 }
 

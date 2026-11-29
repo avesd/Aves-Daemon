@@ -25,26 +25,21 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         events: localEvents,
         credential: LocalServerToken(service: environment.localTokenService).value(reset:),
         allowsTrigger: { [weak self] in self?.preferences.allowsTriggers == true },
-        trigger: { [weak self] id, event in
+        trigger: { [weak self] id, event, expires in
             guard let self else { return .unavailable }
-            return eventPolling.trigger(id: id, data: event) { data, expires, resolve in
-                showOverlay(.event(data, source: .localTrigger), expires: expires, resolve: resolve)
+            return eventPolling.trigger(id: id, data: event, expires: expires) { data, deadline, resolve in
+                showOverlay(.event(data, source: .localTrigger), expires: deadline, resolve: resolve)
             }
         },
         onReady: { [weak self] in self?.preferences.addLocalSourceIfNeeded() }
     )
     private var serverSubscription: AnyCancellable?
     private var scheduleSubscription: AnyCancellable?
-    private let panel = OverlayPanel(size: OverlayLayout.panelSize)
-    private lazy var linkPanel = OverlayDetailLinkPanel { [state] link in
+    private var panel: OverlayPanel?
+    private lazy var detailLink = OverlayDetailLinkPresenter { [state] link in
         guard state.frame.panel.open_fraction == 1 else { return }
         state.openDetailLink(link)
     }
-    private lazy var host = NSHostingView(rootView: OverlayView(state: state) { [weak self] geometry in
-        guard let self else { return }
-        panel.fit(cardHeight: geometry.height)
-        linkPanel.place(geometry.link, above: panel)
-    })
     private let cache: AirlineLogoCache?
     private var statusItem: NSStatusItem?
     private var polling: Task<Void, Never>?
@@ -67,9 +62,6 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        host.sizingOptions = []
-        panel.contentView = host
-        panel.ignoresMouseEvents = true
         let channel = environment.channel
         let status = NSStatusBar.system.statusItem(withLength: channel.badge.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength)
         status.button?.image = MenuBarBrand.image(showsUpdate: false)
@@ -205,11 +197,12 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         }) else { return false }
         playback?.cancel()
         playback = Task {
+            guard let panel else { return }
             while !Task.isCancelled {
                 let location = panel.mouseLocationOutsideOfEventStream
                 let mouse = CGPoint(x: location.x, y: panel.frame.height - location.y)
                 guard state.advance(pointer: mouse) else {
-                    linkPanel.place(nil, above: panel)
+                    detailLink.place(nil, above: panel)
                     panel.orderOut(nil)
                     return
                 }
@@ -220,9 +213,26 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         return true
     }
 
+    private func panelForPresentation() -> OverlayPanel {
+        if let panel { return panel }
+
+        let panel = OverlayPanel(size: OverlayLayout.panelSize)
+        let host = NSHostingView(rootView: OverlayView(state: state) { [weak self, weak panel] geometry in
+            guard let self, let panel else { return }
+            panel.fit(cardHeight: geometry.height)
+            detailLink.place(geometry.link, above: panel)
+        })
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.ignoresMouseEvents = true
+        self.panel = panel
+        return panel
+    }
+
     private func presentOverlay(_ input: OverlaySession.Input, on screen: NSScreen) {
+        let panel = panelForPresentation()
         logoLookup?.cancel()
-        linkPanel.place(nil, above: panel)
+        detailLink.place(nil, above: panel)
         let frame = screen.visibleFrame
         let top = frame.maxY - 32
         state.maximumCardHeight = max(OverlayLayout.headerHeight, top - frame.minY - OverlayLayout.origin.y)

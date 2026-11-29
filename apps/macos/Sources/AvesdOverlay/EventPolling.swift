@@ -64,8 +64,14 @@ final class EventPolling: ObservableObject {
     private var cooldowns: [Destination: Date] = [:]
     private var lastPlayedSource: UUID?
     private var triggerGeneration: UInt = 0
-    private var history: [String: Date]
-    private var known: [String: [String: Date]]
+    private var historyChanged = false
+    private var knownChanged = false
+    private var history: [String: Date] {
+        didSet { historyChanged = true }
+    }
+    private var known: [String: [String: Date]] {
+        didSet { knownChanged = true }
+    }
     private var pendingSources: [String: Set<String>] = [:]
     @Published private(set) var status: [UUID: String] = [:]
 
@@ -150,7 +156,10 @@ final class EventPolling: ObservableObject {
             for await (source, outcome) in group { results[source] = outcome }
             return results
         }
-        guard !Task.isCancelled else { return false }
+        guard !Task.isCancelled else {
+            saveHistoryIfNeeded()
+            return false
+        }
         let current = destinations(sources(), cell: cell())
         var order = ready.filter { current.contains($0) }
         if let lastPlayedSource, let last = configured.firstIndex(where: { $0.id == lastPlayedSource }) {
@@ -171,7 +180,7 @@ final class EventPolling: ObservableObject {
             default: break
             }
         }
-        saveHistory()
+        saveHistoryIfNeeded()
         for source in order {
             guard !Task.isCancelled, generationAtStart == triggerGeneration else { return false }
             guard case .event(let id, let data, let expires) = results[source],
@@ -194,15 +203,13 @@ final class EventPolling: ObservableObject {
 
     enum TriggerResult: String { case started, alreadyPlayed = "already_played", unavailable }
 
-    func trigger(id: String, data: Data, play: Play) -> TriggerResult {
+    func trigger(id: String, data: Data, expires: TimeInterval?, play: Play) -> TriggerResult {
         pruneHistory()
+        defer { saveHistoryIfNeeded() }
         let scope = Destination(id: MurmurSource.local.id, url: localServerURL, isLocal: true).historyScope
         let existing = registerSupplier(scope, for: id)
-        if existing == .alreadyPlayed {
-            saveHistory()
-            return .alreadyPlayed
-        }
-        if existing == nil, !requestPlayback(id: id, data: data, scopes: [scope], play: play) {
+        if existing == .alreadyPlayed { return .alreadyPlayed }
+        if existing == nil, !requestPlayback(id: id, data: data, scopes: [scope], expires: expires, play: play) {
             return .unavailable
         }
         triggerGeneration &+= 1
@@ -211,7 +218,7 @@ final class EventPolling: ObservableObject {
 
     private func registerSupplier(_ scope: String, for id: String) -> TriggerResult? {
         if let date = history[id] {
-            known[scope, default: [:]][id] = date
+            if known[scope]?[id] != date { known[scope, default: [:]][id] = date }
             return .alreadyPlayed
         }
         if pendingSources[id] != nil {
@@ -221,7 +228,7 @@ final class EventPolling: ObservableObject {
         return nil
     }
 
-    private func requestPlayback(id: String, data: Data, scopes: Set<String>, expires: TimeInterval? = nil, play: Play,
+    private func requestPlayback(id: String, data: Data, scopes: Set<String>, expires: TimeInterval?, play: Play,
                                  onResolution: @escaping (OverlaySession.Presentation) -> Void = { _ in }) -> Bool {
         pendingSources[id] = scopes
         let accepted = play(data, expires) { [self] result in
@@ -230,7 +237,7 @@ final class EventPolling: ObservableObject {
                 let date = Date()
                 history[id] = date
                 for scope in suppliers { known[scope, default: [:]][id] = date }
-                saveHistory()
+                saveHistoryIfNeeded()
             }
             onResolution(result)
         }
@@ -240,13 +247,24 @@ final class EventPolling: ObservableObject {
 
     private func pruneHistory() {
         let cutoff = Date().addingTimeInterval(-3 * 60 * 60)
-        history = history.filter { $0.value > cutoff }
-        known = known.mapValues { $0.filter { $0.value > cutoff } }.filter { !$0.value.isEmpty }
+        if history.values.contains(where: { $0 <= cutoff }) {
+            history = history.filter { $0.value > cutoff }
+        }
+        for (scope, entries) in known where entries.isEmpty || entries.values.contains(where: { $0 <= cutoff }) {
+            let recent = entries.filter { $0.value > cutoff }
+            known[scope] = recent.isEmpty ? nil : recent
+        }
     }
 
-    private func saveHistory() {
-        defaults.set(history, forKey: "recentlyPlayedEvents")
-        defaults.set(known, forKey: "playedEventsBySource")
+    private func saveHistoryIfNeeded() {
+        if historyChanged {
+            defaults.set(history, forKey: "recentlyPlayedEvents")
+            historyChanged = false
+        }
+        if knownChanged {
+            defaults.set(known, forKey: "playedEventsBySource")
+            knownChanged = false
+        }
     }
 
     func clearStatus(for ids: Set<UUID>) {

@@ -11,6 +11,49 @@ func withDefaults(_ test: (UserDefaults) async throws -> Void) async rethrows {
     try await test(defaults)
 }
 
+private final class RecordingHistoryDefaults: UserDefaults {
+    var writes: [String] = []
+
+    override func set(_ value: Any?, forKey key: String) {
+        writes.append(key)
+        super.set(value, forKey: key)
+    }
+}
+
+@MainActor
+@Test func pollingPersistsOnlyChangedHistory() async throws {
+    let suite = "AvesdTests.\(UUID().uuidString)"
+    let defaults = try #require(RecordingHistoryDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let recent = Date()
+    let expired = recent.addingTimeInterval(-4 * 60 * 60)
+    defaults.set(["keep": recent, "old": expired], forKey: "recentlyPlayedEvents")
+    defaults.set(["past": ["old": expired], "active": ["keep": recent]], forKey: "playedEventsBySource")
+    defaults.writes.removeAll()
+
+    let source = MurmurSource(name: "Empty", address: "https://empty.test/event", mode: .fixed)
+    let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+    let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+        (Data(), HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!)
+    }
+    @MainActor func emptyPoll() async -> Bool {
+        await polling.poll(sources: { [source] }, cell: { nil }) { _, _, _ in false }
+    }
+
+    #expect(await emptyPoll() == false)
+    #expect(Set(defaults.writes) == ["recentlyPlayedEvents", "playedEventsBySource"])
+    #expect(defaults.dictionary(forKey: "recentlyPlayedEvents") as? [String: Date] == ["keep": recent])
+    #expect(defaults.dictionary(forKey: "playedEventsBySource") as? [String: [String: Date]] == ["active": ["keep": recent]])
+    defaults.writes.removeAll()
+    #expect(await emptyPoll() == false)
+    #expect(defaults.writes.isEmpty)
+
+    for _ in 0..<2 {
+        #expect(polling.trigger(id: "keep", data: Data(), expires: nil) { _, _, _ in false } == .alreadyPlayed)
+    }
+    #expect(defaults.writes == ["playedEventsBySource"])
+}
+
 private actor Feeds {
     struct Call {
         let host: String
@@ -93,7 +136,7 @@ private actor Feeds {
             }
         }
         @MainActor func trigger(_ id: String) -> EventPolling.TriggerResult {
-            polling.trigger(id: id, data: note(id), play: display)
+            polling.trigger(id: id, data: note(id), expires: nil, play: display)
         }
 
         try #require(trigger("A") == .started)
@@ -120,8 +163,8 @@ private actor Feeds {
         #expect(polling.status[MurmurSource.local.id] == SettingsText.pollReceived.string)
 
         let restarted = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
-        #expect(restarted.trigger(id: "C", data: note("C"), play: display) == .alreadyPlayed)
-        #expect(restarted.trigger(id: "B", data: b) { _, _, _ in false } == .unavailable)
+        #expect(restarted.trigger(id: "C", data: note("C"), expires: nil, play: display) == .alreadyPlayed)
+        #expect(restarted.trigger(id: "B", data: b, expires: nil) { _, _, _ in false } == .unavailable)
         #expect(trigger("B") == .started)
         #expect(shown == ["A", "C", "B"])
         #expect(trigger("B") == .alreadyPlayed)
