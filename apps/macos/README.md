@@ -22,6 +22,8 @@ The menu bar, settings, event overlays, and VoiceOver descriptions follow the ma
 
 [Settings.xcstrings](Localization/Settings.xcstrings) contains the menu and settings copy. [Overlay.xcstrings](Localization/Overlay.xcstrings) contains event summaries, detail rows, and spoken descriptions. The system reads location permission text from [InfoPlist.xcstrings](Localization/InfoPlist.xcstrings). SwiftPM checks the translations and their format arguments, compiles the resources, and generates typed Swift accessors for each UI catalog. The standalone executable and all three app channels use these resources. Event sources supply place names, flight identifiers, and personal notes verbatim.
 
+Event dictionaries live in `Localization/Dictionaries/<Event>/`. Each catalog covers one field and contains all three languages. Bridge lifts use [BridgeLiftReason](Localization/Dictionaries/BridgeLift/BridgeLiftReason.xcstrings) for common opening reasons and [RiverDirection](Localization/Dictionaries/BridgeLift/RiverDirection.xcstrings) for upriver and downriver travel. The panel and VoiceOver preserve vessel names and custom reasons as supplied.
+
 ## Playback previews
 
 In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each click starts a new playback using the selected display duration and the system's Reduce Motion preference.
@@ -31,6 +33,8 @@ Rain events choose between drops rippling beneath the icon, beads merging and ru
 Events use the [shared event and playback contracts](../../README.md#event-data-and-playback). The [session adapter](Sources/AvesdOverlay/Overlay/OverlaySession.swift) measures the native hover area and reads one frame per tick. The [Canvas renderer](Sources/AvesdOverlay/Overlay/ArtworkCanvas.swift) paints the two artwork layers while SwiftUI manages text, accessibility, and window layout.
 
 The summary row provides a 20-point icon slot and a separate information slot. Each gesture shares its origin with the icon and can extend into the surrounding panel. Observation summaries give the event and time priority when a long place name needs truncation. The details show the full place name. The resting icon stays in the row when the details open.
+
+Hover details use the event already on screen. A flight can show pressure altitude in feet and ground speed in knots. Tower Bridge can identify the vessel and its direction. Sunrise can show the length of daylight. Tides can show the next predicted high or low, its time and the predicted range. A last train can show the next first train to the same destination from this station on the same line and direction. The panel gives its scheduled date and time in the station’s time zone and the elapsed time between the two departures. Missing details are omitted. Local previews include an overnight gap in Tokyo and a two-week gap in Germany.
 
 | Event | Sample | Gesture |
 | --- | --- | --- |
@@ -50,7 +54,9 @@ For local playback, set the optional `data.rail_region` to `JP`, `KR`, `FR`, `DE
 
 The plane enters from outside the panel and its last contrail clears the right edge. The lighthouse, bridge tower, and other illustrated icons gradually appear in place. Once the gesture settles, the summary stays for the selected duration (five seconds by default), fading in place over the last half second.
 
-Rest the pointer on the summary for 150 ms, even during the opening gesture, to reveal the remaining text and open the details. A fine line traces the frame clockwise as the background fills in behind the stationary summary over 460 ms. Moving away closes the details and leaves the revealed text readable. Hovering during dismissal restores the summary smoothly from its current brightness. The panel passes clicks through and preserves keyboard focus.
+Rest the pointer on the summary for 150 ms, even during the opening gesture, to reveal the remaining text and open the details. A fine line traces the frame clockwise as the background fills in behind the stationary summary over 460 ms. Moving away closes the details and leaves the revealed text readable. Hovering during dismissal restores the summary smoothly from its current brightness.
+
+When an event has a destination, its expanded details end with a text link. Click the link or choose its named action in VoiceOver on the event summary. For weather, macOS opens Weather at the event coordinates and falls back to Windy if the system cannot open the link. Hovering preserves keyboard focus. Clicks anywhere outside the link pass through to the app underneath.
 
 A new preview or incoming event gives the visible event a short fade before the next gesture begins. If several arrive during that fade, the newest takes its place. With Reduce Motion enabled, the complete summary appears in place, the details switch directly between closed and open, and replacements appear immediately.
 

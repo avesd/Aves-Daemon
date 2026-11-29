@@ -2,25 +2,6 @@ import AvesdEnvironment
 import Combine
 import SwiftUI
 
-final class OverlayPanel: NSPanel {
-    init(size: NSSize) {
-        super.init(contentRect: NSRect(origin: .zero, size: size),
-                   styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = false
-        hidesOnDeactivate = false
-        isReleasedWhenClosed = false
-        level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        animationBehavior = .none
-    }
-
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-}
-
 @MainActor
 final class OverlayApp: NSObject, NSApplicationDelegate {
     private let environment: AppEnvironment
@@ -54,7 +35,15 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
     private var serverSubscription: AnyCancellable?
     private var scheduleSubscription: AnyCancellable?
     private let panel = OverlayPanel(size: OverlayLayout.panelSize)
-    private lazy var host = NSHostingView(rootView: OverlayView(state: state))
+    private lazy var linkPanel = OverlayDetailLinkPanel { [state] link in
+        guard state.frame.panel.open_fraction == 1 else { return }
+        state.openDetailLink(link)
+    }
+    private lazy var host = NSHostingView(rootView: OverlayView(state: state) { [weak self] geometry in
+        guard let self else { return }
+        panel.fit(cardHeight: geometry.height)
+        linkPanel.place(geometry.link, above: panel)
+    })
     private let cache: AirlineLogoCache?
     private var statusItem: NSStatusItem?
     private var polling: Task<Void, Never>?
@@ -218,6 +207,7 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
                 let location = panel.mouseLocationOutsideOfEventStream
                 let mouse = CGPoint(x: location.x, y: panel.frame.height - location.y)
                 guard state.advance(pointer: mouse) else {
+                    linkPanel.place(nil, above: panel)
                     panel.orderOut(nil)
                     return
                 }
@@ -230,8 +220,11 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
 
     private func presentOverlay(_ input: OverlaySession.Input, on screen: NSScreen) {
         logoLookup?.cancel()
+        linkPanel.place(nil, above: panel)
         let frame = screen.visibleFrame
-        panel.setFrameTopLeftPoint(NSPoint(x: frame.maxX - panel.frame.width, y: frame.maxY - 32))
+        let top = frame.maxY - 32
+        state.maximumCardHeight = max(OverlayLayout.headerHeight, top - frame.minY - OverlayLayout.origin.y)
+        panel.setFrameTopLeftPoint(NSPoint(x: frame.maxX - panel.frame.width, y: top))
         panel.orderFrontRegardless()
         state.onFirstExpansion = analytics.overlayShown(input)
 

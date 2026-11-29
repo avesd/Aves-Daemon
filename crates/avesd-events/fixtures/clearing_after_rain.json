@@ -2,6 +2,11 @@
   "id": "preview-clearing_after_rain",
   "kind": "weather",
   "occurred_at": "2026-11-28T14:00:00Z",
+  "detail_ref": {
+    "kind": "coordinates",
+    "latitude": 51.5074,
+    "longitude": -0.1278
+  },
   "data": {
     "place": "London, United Kingdom",
     "local_name": "伦敦",

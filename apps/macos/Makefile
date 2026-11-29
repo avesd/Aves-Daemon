@@ -11,6 +11,7 @@ endif
 
 APP := $(call channel_field,appDirectory)/$(call channel_field,appName).app
 SWIFT_BUILD := $(call channel_field,scratchPath)
+LOCALIZATION_TABLES := $(basename $(notdir $(wildcard Localization/*.xcstrings Localization/Dictionaries/*/*.xcstrings)))
 RUST_BUILD := .build/rust/$(CHANNEL)
 CONFIGURATION ?= $(call channel_field,configuration)
 export AVESD_BUILD_CHANNEL := $(CHANNEL)
@@ -48,7 +49,7 @@ endif
 	rsync -a "$(SWIFT_BUILD)/$(CONFIGURATION)"/PostHog_*.bundle "$(APP)/Contents/Resources/"
 	rsync -rt --delete Sources/AvesdOverlay/Fonts/ "$(APP)/Contents/Resources/Fonts/"
 	rsync -rct --delay-updates --delete-after --include='/*.lproj/' \
-	    $(foreach table,Settings Overlay InfoPlist,--include='/*.lproj/$(table).strings' --include='/*.lproj/$(table).stringsdict') \
+	    $(foreach table,$(LOCALIZATION_TABLES),--include='/*.lproj/$(table).strings' --include='/*.lproj/$(table).stringsdict') \
 	    --exclude='*' "$(SWIFT_BUILD)/$(CONFIGURATION)/AvesdOverlay_AvesdEnvironment.bundle/" "$(APP)/Contents/Resources/"
 	node configure-bundle.ts "$(CHANNEL)" "$(APP)/Contents/Info.plist"
 

@@ -6,6 +6,10 @@
     "place": "Port of Saint-Malo",
     "local_name": "圣马洛",
     "time_zone": "Europe/Paris",
-    "turn": "low_to_rising"
+    "turn": "low_to_rising",
+    "next_tide": {
+      "at": "2026-11-23T03:24:00Z",
+      "range_m": 7.18
+    }
   }
 }

@@ -28,6 +28,8 @@ The [overlay core](crates/avesd-core/src/overlay/) derives language-independent 
 
 The native renderer reads each frame through the [C header](crates/avesd-ffi/include/avesd.h).
 
+The [event model](crates/avesd-events/src/detail_reference.rs) accepts an optional top-level `detail_ref` with event coordinates, a NOAA station ID, Tower Bridge or a Seaway region. The [overlay core](crates/avesd-core/src/overlay/detail_target.rs) selects at most one destination from the reference and event facts. The macOS client shows a localized text link at the end of the expanded details and opens its destination on request. Preparing the link is local.
+
 ## Development
 
 Use the Node version in `.nvmrc` and the pnpm version in `package.json`. Run

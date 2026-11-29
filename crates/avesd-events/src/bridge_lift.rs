@@ -7,4 +7,8 @@ pub struct BridgeLift {
     pub place: Place,
     pub bridge: String,
     pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vessel: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
 }

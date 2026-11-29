@@ -25,4 +25,8 @@ pub struct Flyover {
     pub aircraft_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub barometric_altitude_ft: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground_speed_kt: Option<f64>,
 }

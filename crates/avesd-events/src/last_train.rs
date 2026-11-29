@@ -12,4 +12,6 @@ pub struct LastTrain {
     pub destination: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_first_in_seconds: Option<u32>,
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OverlayView: View {
     @ObservedObject var state: OverlaySession
+    var positionCard: @MainActor (OverlayCardGeometry) -> Void = { _ in }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -9,10 +10,22 @@ struct OverlayView: View {
             artwork.allowsHitTesting(false).accessibilityHidden(true)
         }
         .frame(width: OverlayLayout.panelSize.width, height: OverlayLayout.panelSize.height, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .coordinateSpace(name: CardGeometryKey.space)
+        .onPreferenceChange(CardGeometryKey.self) { geometry in
+            state.cardHeight = geometry.height
+            state.detailLinkBounds = geometry.link?.bounds ?? .null
+            positionCard(geometry)
+        }
         .foregroundStyle(.white)
         .opacity(state.frame.panel.opacity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.content?.accessibility ?? "")
+        .accessibilityActions {
+            if let link = state.availableDetailLink {
+                Button(link.title) { state.openDetailLink(link) }
+            }
+        }
     }
 
     @ViewBuilder private var artwork: some View {
@@ -47,6 +60,7 @@ struct OverlayView: View {
         }
         .padding(.horizontal, OverlayLayout.inset)
         .frame(width: OverlayLayout.width)
+        .frame(maxHeight: state.maximumCardHeight, alignment: .top)
         .fixedSize(horizontal: false, vertical: true)
         .background {
             RoundedRectangle(cornerRadius: 13, style: .circular)
@@ -70,8 +84,10 @@ struct OverlayView: View {
                     .accessibilityHidden(true)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-            state.cardHeight = min($0, OverlayLayout.panelSize.height - OverlayLayout.origin.y)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: CardGeometryKey.self, value: OverlayCardGeometry(height: proxy.size.height))
+            }
         }
     }
 
@@ -166,6 +182,25 @@ struct OverlayView: View {
                     .foregroundStyle(.white.opacity(0.78)).fixedSize()
             }
             Grid(alignment: .leading, horizontalSpacing: 13, verticalSpacing: 4, content: rows)
+            if let link = state.content?.detailLink {
+                HStack(spacing: 3) {
+                    Text(link.title).underline(state.detailLinkHovered).lineLimit(2)
+                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .medium))
+                }
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color(red: 0.65, green: 0.87, blue: 0.95))
+                .frame(minHeight: 26)
+                .fixedSize(horizontal: false, vertical: true)
+                .background {
+                    if state.frame.panel.open_fraction == 1, state.availableDetailLink == link {
+                        GeometryReader { proxy in
+                            let bounds = proxy.frame(in: .named(CardGeometryKey.space))
+                            Color.clear.preference(key: CardGeometryKey.self, value:
+                                OverlayCardGeometry(link: OverlayDetailLinkRegion(link: link, bounds: bounds)))
+                        }
+                    }
+                }
+            }
         }
         .padding(.bottom, 12)
     }
@@ -173,8 +208,23 @@ struct OverlayView: View {
     private func detailRow(_ label: String, _ value: String) -> some View {
         GridRow(alignment: .firstTextBaseline) {
             Text(label).font(.system(size: 12)).foregroundStyle(.white.opacity(0.68))
-            Text(value).font(.system(size: 13)).lineLimit(2)
+            Text(value).font(.system(size: 13)).lineLimit(3)
         }
+    }
+}
+
+struct OverlayCardGeometry: Equatable {
+    var height: CGFloat = OverlayLayout.headerHeight
+    var link: OverlayDetailLinkRegion?
+}
+
+private struct CardGeometryKey: PreferenceKey {
+    static let space = "overlay-card"
+    static let defaultValue = OverlayCardGeometry()
+    static func reduce(value: inout OverlayCardGeometry, nextValue: () -> OverlayCardGeometry) {
+        let next = nextValue()
+        value.height = max(value.height, next.height)
+        value.link = value.link ?? next.link
     }
 }
 

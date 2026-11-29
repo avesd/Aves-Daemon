@@ -4,22 +4,20 @@ import Foundation
 import Testing
 @testable import AvesdOverlay
 
-@Test func localizedCatalogsRenderNativeEventPresentations() throws {
+private func eventPresentation(_ json: String) throws -> OverlayPresentation {
     let options = AvesdOverlayOptions(seed: 1, hold_ms: 5000, width: 368, anchor_x: 65, reduced: true)
-    let decoder = JSONDecoder()
-    decoder.keyDecodingStrategy = .convertFromSnakeCase
-    func presentation(_ pointer: OpaquePointer?) throws -> OverlayPresentation {
-        let session = try #require(pointer)
+    return try Data(json.utf8).withUnsafeBytes { bytes in
+        let data = bytes.bindMemory(to: UInt8.self)
+        #expect(avesd_event_is_playable(data.baseAddress, data.count))
+        let session = try #require(avesd_overlay_create(data.baseAddress, data.count, options))
         defer { avesd_overlay_destroy(session) }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try decoder.decode(OverlayPresentation.self, from: Data(String(cString: avesd_overlay_content(session)).utf8))
     }
-    func eventPresentation(_ json: String) throws -> OverlayPresentation {
-        try Data(json.utf8).withUnsafeBytes { bytes in
-            let data = bytes.bindMemory(to: UInt8.self)
-            #expect(avesd_event_is_playable(data.baseAddress, data.count))
-            return try presentation(avesd_overlay_create(data.baseAddress, data.count, options))
-        }
-    }
+}
+
+@Test func localizedCatalogsRenderNativeEventPresentations() throws {
     func sunrise(minutes: Int) throws -> OverlayPresentation {
         try eventPresentation(#"{"id":"sun","kind":"sunrise","occurred_at":"2026-11-22T09:01:00Z","data":{"place":"Lisbon","time_zone":"Europe/Lisbon","minutes_later_than_yesterday":\#(minutes)}}"#)
     }
@@ -27,6 +25,30 @@ import Testing
         let presentation = try eventPresentation(#"{"id":"rain","kind":"rain","occurred_at":"2026-11-22T09:00:00Z","data":{"place":"Lisbon","time_zone":"Europe/Lisbon",\#(fields)}}"#)
         return presentation.localized(in: CatalogText.bundle(for: ["en"]), locale: Locale(identifier: "en"))
     }
+
+    let chinese = CatalogText.bundle(for: ["zh-Hans"])
+    let locale = Locale(identifier: "zh-Hans")
+    for (sample, labels) in [
+        ("flyover", ["气压高度", "地速"]), ("sunrise", ["白昼时长"]),
+        ("bridge_lift", ["通行船舶", "航行方向"]), ("last_train", ["下次首班", "两班间隔"]),
+        ("turning_tide", ["预计下次低潮", "预计潮差"]), ("turning_tide_rising", ["预计下次高潮", "预计潮差"])
+    ] {
+        let data = try eventFixture(sample)
+        let panel = try eventPresentation(String(decoding: data, as: UTF8.self)).localized(in: chinese, locale: locale)
+        if sample == "bridge_lift" {
+            #expect(panel.accessibility.contains("桥面开启"))
+        }
+        for label in labels {
+            let row = try #require(panel.rows.first { $0.label == label })
+            #expect(!row.value.isEmpty && panel.accessibility.contains(row.value))
+        }
+    }
+
+    let acrossClockChange = try eventPresentation(#"{"id":"train","kind":"last_train","occurred_at":"2026-10-24T22:30:00Z","data":{"place":"Berlin","time_zone":"Europe/Berlin","station":"Berlin","line":"IC","destination":"Koblenz","next_first_in_seconds":1209660}}"#)
+    let service = acrossClockChange.localized(in: chinese, locale: Locale(identifier: "zh_Hans_CN"))
+    let next = try #require(service.rows.first { $0.label == "下次首班" })
+    #expect(next.value.contains("11月7日") && next.value.contains("23:31"))
+    #expect(service.rows.first { $0.label == "两班间隔" }?.value == "14天1分钟")
 
     let earlierRain = try measuredRain(#""previous_intensity":"light""#)
     #expect(earlierRain.icon == "rain")
@@ -69,6 +91,77 @@ import Testing
         #expect(earlier.rows.last?.value.contains(two) == true)
         #expect(later.accessibility.contains(one) && earlier.accessibility.contains(two))
     }
+}
+
+@Test func bridgeLiftDictionariesDescribeReportedPassage() throws {
+    func bridge(_ fields: String) throws -> OverlayPresentation {
+        try eventPresentation(#"{"id":"lift","kind":"bridge_lift","occurred_at":"2026-11-22T15:40:00Z","data":{"place":"London","time_zone":"Europe/London","bridge":"Tower Bridge",\#(fields)}}"#)
+    }
+    let traffic = try bridge(#""reason":"river traffic","vessel":" Vessel ","direction":"downriver""#)
+    let unnamed = try bridge(#""reason":"Vessel","vessel":"  ","direction":"unknown""#)
+    let named = try eventPresentation(String(decoding: eventFixture("bridge_lift"), as: UTF8.self))
+    let custom = try bridge(#""reason":"Harbour inspection","vessel":"Étoile""#)
+    for (language, passage, downriver, upriver) in [
+        ("en", "Bridge opening for river traffic", "Downriver", "Upriver"),
+        ("zh-Hans", "为船只通行开桥", "向下游", "向上游"),
+        ("es-419", "El puente se abre para dejar pasar embarcaciones", "Río abajo", "Río arriba")
+    ] {
+        let bundle = CatalogText.bundle(for: [language])
+        let locale = Locale(identifier: language)
+        let generic = traffic.localized(in: bundle, locale: locale)
+        #expect(generic.rows.dropFirst().map(\.value) == [passage, downriver])
+        #expect(generic.accessibility.contains(passage) && generic.accessibility.contains(downriver))
+        let placeholder = unnamed.localized(in: bundle, locale: locale)
+        #expect(placeholder.rows.dropFirst().map(\.value) == [passage])
+        let ship = named.localized(in: bundle, locale: locale)
+        #expect(ship.rows.dropFirst().map(\.value) == ["Dixie Queen", upriver])
+        #expect(ship.accessibility.components(separatedBy: "Dixie Queen").count == 2 && ship.accessibility.contains(upriver))
+        let report = custom.localized(in: bundle, locale: locale)
+        #expect(report.rows.dropFirst().first?.value.contains("Harbour inspection") == true && report.rows.last?.value == "Étoile")
+        #expect(report.accessibility.contains("Harbour inspection") && report.accessibility.contains("Étoile"))
+    }
+}
+
+@Test func detailLinksUseTheOccurrenceAndTolerateMissingReferences() throws {
+    let chinese = CatalogText.bundle(for: ["zh-Hans"])
+    func link(_ sample: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> OverlayDetailLink? {
+        let record = try JSONSerialization.jsonObject(with: eventFixture(sample))
+        var event = try #require(record as? [String: Any])
+        edit(&event)
+        let json = try JSONSerialization.data(withJSONObject: event)
+        return try eventPresentation(String(decoding: json, as: UTF8.self))
+            .localized(in: chinese, locale: Locale(identifier: "zh-Hans")).detailLink
+    }
+
+    let weather = try #require(try link("rain"))
+    #expect(weather.title == "查看京都天气")
+    #expect(weather.url.absoluteString == "weather://weather.apple.com/?lat=35.0116&long=135.7681")
+    #expect(weather.fallbackURL?.absoluteString == "https://www.windy.com/35.0116/135.7681")
+    #expect(try link("flyover")?.url.absoluteString == "https://adsb.lol/?icao=a1b2c3")
+    #expect(try link("bridge_lift")?.url.absoluteString == "https://www.towerbridge.org.uk/bridge-lifts")
+    let seaway = try link("bridge_lift") { $0["detail_ref"] = ["kind": "seaway_region", "region": "montreal_south_shore"] }
+    #expect(seaway?.url.absoluteString == "https://seaway-greatlakes.com/bridgestatus/detailsmai?key=BridgeM")
+    let tide = try link("turning_tide") { $0["detail_ref"] = ["kind": "noaa_station", "station_id": "9414290"] }
+    #expect(tide?.url.absoluteString == "https://tidesandcurrents.noaa.gov/waterlevels.html?id=9414290")
+    let sun = try link("sunrise") {
+        $0["occurred_at"] = "2026-11-21T21:23:18Z"
+        $0["data"] = ["place": "Tokyo", "time_zone": "Asia/Tokyo", "minutes_later_than_yesterday": 1]
+        $0["detail_ref"] = ["kind": "coordinates", "latitude": 35.65, "longitude": 139.74]
+    }
+    #expect(sun?.url.fragment == "/35.65,139.74,12/2026.11.22/06:23/1/0")
+    let station = try #require(try link("last_train") {
+        $0["data"] = ["place": "Berlin", "time_zone": "Europe/Berlin", "station": "A+B & C", "line": "RE", "destination": "D"]
+        $0["detail_ref"] = ["kind": "coordinates", "latitude": 52.5, "longitude": 13.4]
+    })
+    let query = URLComponents(url: station.url, resolvingAgainstBaseURL: false)?.queryItems
+    #expect(query == [URLQueryItem(name: "q", value: "A+B & C"), URLQueryItem(name: "ll", value: "52.5,13.4")])
+    #expect(try link("last_train")?.url.host == "maps.apple.com")
+    for reference: Any? in [nil, ["kind": "future"], ["kind": "tower_bridge"],
+                            ["kind": "coordinates", "latitude": "bad"], ["kind": "coordinates", "latitude": 91, "longitude": 0]] {
+        let result = try link("rain") { $0["detail_ref"] = reference }
+        #expect(result == nil)
+    }
+    #expect(try link("note") == nil)
 }
 
 @MainActor

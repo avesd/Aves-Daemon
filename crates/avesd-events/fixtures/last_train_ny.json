@@ -8,6 +8,7 @@
     "time_zone": "America/New_York",
     "station": "New York Penn Station",
     "line": "Babylon Branch",
-    "destination": "Babylon"
+    "destination": "Babylon",
+    "next_first_in_seconds": 7200
   }
 }

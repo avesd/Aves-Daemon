@@ -10,6 +10,7 @@
     "station": "Ueno",
     "line": "Ginza Line",
     "destination": "浅草",
-    "destination_name": "Asakusa"
+    "destination_name": "Asakusa",
+    "next_first_in_seconds": 19260
   }
 }

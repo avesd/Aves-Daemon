@@ -2,7 +2,7 @@ import CAvesdCore
 import SwiftUI
 
 enum OverlayLayout {
-    static let panelSize = CGSize(width: 368, height: 238)
+    static let panelSize = CGSize(width: 368, height: 320)
     static let origin = CGPoint(x: 43, y: 10)
     static let width: CGFloat = 285
     static let headerHeight: CGFloat = 42
@@ -124,13 +124,21 @@ final class OverlaySession: ObservableObject {
     enum Presentation { case shown, superseded, expired }
 
     private let now: () -> Date
+    private let openLink: (OverlayDetailLink) -> Void
     private var handle: PlaybackHandle?
     private var pending: (handle: PlaybackHandle, expires: TimeInterval?, resolve: (Presentation) -> Void)?
     private var started = ContinuousClock.now
     var onFirstExpansion: (() -> Void)?
     @Published private(set) var frame = OverlayFrame()
     @Published private(set) var logo: NSImage?
+    @Published private(set) var detailLinkHovered = false
+    @Published var maximumCardHeight: CGFloat = .infinity
+    var detailLinkBounds = CGRect.null
     var content: OverlayContent? { handle?.content }
+    var availableDetailLink: OverlayDetailLink? {
+        guard pending == nil, frame.panel.alive else { return nil }
+        return content?.detailLink
+    }
     var cardHeight = OverlayLayout.headerHeight
     var animating: Bool { handle?.frame.panel.animating == true }
     var textLayoutID: UUID? { handle?.textLayoutID }
@@ -140,7 +148,16 @@ final class OverlaySession: ObservableObject {
         frame = next
     }
 
-    init(now: @escaping () -> Date = Date.init) { self.now = now }
+    init(now: @escaping () -> Date = Date.init,
+         openLink: @escaping (OverlayDetailLink) -> Void = { link in Task { await link.open() } }) {
+        self.now = now
+        self.openLink = openLink
+    }
+
+    func openDetailLink(_ link: OverlayDetailLink) {
+        guard availableDetailLink == link else { return }
+        openLink(link)
+    }
 
     /// Each accepted request resolves once when it appears, expires, or a newer request supersedes it.
     @discardableResult
@@ -183,6 +200,8 @@ final class OverlaySession: ObservableObject {
 
     func advance(to time: ContinuousClock.Instant = .now, pointer: CGPoint) -> Bool {
         guard let handle else { return false }
+        let hovering = detailLinkBounds.contains(pointer)
+        if hovering != detailLinkHovered { detailLinkHovered = hovering }
         let header = OverlayLayout.headerHeight
         let height = header + (cardHeight - header) * frame.panel.open_fraction
         let bounds = CGRect(origin: OverlayLayout.origin, size: CGSize(width: OverlayLayout.width, height: height))

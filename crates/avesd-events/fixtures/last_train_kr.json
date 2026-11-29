@@ -8,6 +8,7 @@
     "time_zone": "Asia/Seoul",
     "station": "Seoul Station",
     "line": "Line 1",
-    "destination": "인천"
+    "destination": "인천",
+    "next_first_in_seconds": 19020
   }
 }

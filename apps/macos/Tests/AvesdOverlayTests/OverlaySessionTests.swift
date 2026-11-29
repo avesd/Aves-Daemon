@@ -78,6 +78,55 @@ import Testing
 }
 
 @MainActor
+@Test func detailLinkOpensOnlyOnRequestForTheDisplayedEvent() throws {
+    var opened: [OverlayDetailLink] = []
+    let overlay = OverlaySession(openLink: { opened.append($0) })
+    let start = ContinuousClock.now
+    try #require(overlay.play(.event(try eventFixture("rain")), reduced: false, duration: 5, at: start))
+    let rain = try #require(overlay.availableDetailLink)
+    try #require(overlay.advance(to: start + .seconds(1), pointer: OverlayLayout.markCenter))
+    try #require(overlay.advance(to: start + .seconds(2), pointer: OverlayLayout.markCenter))
+    #expect(opened.isEmpty)
+    overlay.openDetailLink(rain)
+    #expect(opened == [rain])
+
+    try #require(overlay.play(.event(try eventFixture("flyover")), reduced: false, duration: 5, at: start + .seconds(2)))
+    #expect(overlay.availableDetailLink == nil)
+    overlay.openDetailLink(rain)
+    try #require(overlay.advance(to: start + .seconds(3), pointer: .zero))
+    let flight = try #require(overlay.availableDetailLink)
+    overlay.openDetailLink(rain)
+    overlay.openDetailLink(flight)
+    #expect(opened == [rain, flight])
+    #expect(!overlay.advance(to: start + .seconds(20), pointer: .zero))
+    overlay.openDetailLink(flight)
+    #expect(opened == [rain, flight])
+}
+
+@MainActor
+@Test func weatherFallsBackAfterAnOpenFailureAndRespectsCancellation() async throws {
+    let overlay = OverlaySession()
+    try #require(overlay.play(.event(try eventFixture("rain")), reduced: true, duration: 5))
+    let link = try #require(overlay.availableDetailLink)
+    let fallback = try #require(link.fallbackURL)
+    var urls: [URL] = []
+    await link.open { urls.append($0) }
+    #expect(urls == [link.url])
+    urls.removeAll()
+    await link.open { url in
+        urls.append(url)
+        if url == link.url { throw CocoaError(.fileNoSuchFile) }
+    }
+    #expect(urls == [link.url, fallback])
+    urls.removeAll()
+    await link.open { url in
+        urls.append(url)
+        throw CocoaError(.userCancelled)
+    }
+    #expect(urls == [link.url])
+}
+
+@MainActor
 @Test func replacementsKeepOneFadeAndPresentOnlyTheNewestValidEvent() throws {
     let overlay = OverlaySession()
     let start = ContinuousClock.now

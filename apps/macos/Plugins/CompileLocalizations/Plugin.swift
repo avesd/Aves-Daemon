@@ -7,9 +7,12 @@ struct CompileLocalizations: BuildToolPlugin {
         let package = context.package.directoryURL
         let output = context.pluginWorkDirectoryURL
         let script = package.appending(path: "compile-localizations.ts")
-        let tables = ["Settings", "Overlay", "InfoPlist"]
+        let catalogs = [
+            "Settings", "Overlay", "InfoPlist",
+            "Dictionaries/BridgeLift/BridgeLiftReason", "Dictionaries/BridgeLift/RiverDirection",
+        ].map { package.appending(path: "Localization/\($0).xcstrings") }
+        let tables = catalogs.map { $0.deletingPathExtension().lastPathComponent }
         let languages = ["en", "zh-Hans", "es-419"]
-        let catalogs = tables.map { package.appending(path: "Localization/\($0).xcstrings") }
         let products = languages.flatMap { language in
             tables.map { table in
                 let ext = table == "InfoPlist" ? "strings" : "stringsdict"

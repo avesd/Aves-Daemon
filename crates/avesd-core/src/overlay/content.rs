@@ -1,3 +1,4 @@
+use super::detail_target::DetailTarget;
 use avesd_events::{
     Event, Payload, Place, flyover::Flyover, rain::Intensity, turning_tide::Turn,
     weather::Transition,
@@ -9,6 +10,8 @@ use std::cmp::Ordering;
 #[derive(Serialize)]
 pub struct Content<'a> {
     presentation: Presentation<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail_target: Option<DetailTarget<'a>>,
     #[serde(skip)]
     pub timetable: String,
 }
@@ -52,22 +55,46 @@ enum Change<'a> {
         intensity: Intensity,
         previous: bool,
     },
-    SunriseSame {},
+    SunriseSame {
+        daylight_minutes: Option<u16>,
+    },
     SunriseEarlier {
         minutes: u32,
+        daylight_minutes: Option<u16>,
     },
     SunriseLater {
         minutes: u32,
+        daylight_minutes: Option<u16>,
     },
     BridgeLift {
-        reason: &'a str,
+        reason: Option<BridgeLiftReason<'a>>,
+        vessel: Option<&'a str>,
+        direction: Option<&'a str>,
     },
-    HighToFalling {},
-    LowToRising {},
+    HighToFalling {
+        next_tide: Option<TidePrediction>,
+    },
+    LowToRising {
+        next_tide: Option<TidePrediction>,
+    },
     LastTrain {
         line: &'a str,
         destination: &'a str,
+        next_first_in_seconds: Option<u32>,
     },
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum BridgeLiftReason<'a> {
+    RiverTraffic {},
+    Reported { text: &'a str },
+}
+
+#[derive(Serialize)]
+struct TidePrediction {
+    timestamp: i64,
+    range_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -134,26 +161,69 @@ impl<'a> Content<'a> {
                     Payload::Sunrise(s) => {
                         let delta = s.minutes_later_than_yesterday;
                         let minutes = delta.unsigned_abs();
+                        let daylight_minutes = s.daylight_minutes.filter(|&value| value <= 1440);
                         let change = match delta.cmp(&0) {
-                            Ordering::Equal => Change::SunriseSame {},
-                            Ordering::Less => Change::SunriseEarlier { minutes },
-                            Ordering::Greater => Change::SunriseLater { minutes },
+                            Ordering::Equal => Change::SunriseSame { daylight_minutes },
+                            Ordering::Less => Change::SunriseEarlier {
+                                minutes,
+                                daylight_minutes,
+                            },
+                            Ordering::Greater => Change::SunriseLater {
+                                minutes,
+                                daylight_minutes,
+                            },
                         };
                         (&s.place, change)
                     }
-                    Payload::BridgeLift(b) => (&b.place, Change::BridgeLift { reason: &b.reason }),
-                    Payload::TurningTide(t) => (
-                        &t.place,
-                        match t.turn {
-                            Turn::HighToFalling => Change::HighToFalling {},
-                            Turn::LowToRising => Change::LowToRising {},
-                        },
-                    ),
+                    Payload::BridgeLift(b) => {
+                        let vessel = b.vessel.as_deref().map(str::trim).filter(|name| {
+                            !name.is_empty() && !name.eq_ignore_ascii_case("vessel")
+                        });
+                        let reason = b.reason.trim();
+                        let reason = if reason.eq_ignore_ascii_case("river traffic")
+                            || reason.eq_ignore_ascii_case("vessel")
+                        {
+                            Some(BridgeLiftReason::RiverTraffic {})
+                        } else if reason.is_empty()
+                            || vessel.is_some_and(|name| name.eq_ignore_ascii_case(reason))
+                        {
+                            None
+                        } else {
+                            Some(BridgeLiftReason::Reported { text: reason })
+                        };
+                        (
+                            &b.place,
+                            Change::BridgeLift {
+                                reason,
+                                vessel,
+                                direction: b.direction.as_deref(),
+                            },
+                        )
+                    }
+                    Payload::TurningTide(t) => {
+                        let next_tide = t.next_tide.as_ref().and_then(|next| {
+                            let timestamp = next.timestamp()?;
+                            (timestamp > event.occurred_at.timestamp()).then_some(TidePrediction {
+                                timestamp,
+                                range_m: next
+                                    .range_m
+                                    .filter(|&range| range.is_finite() && range >= 0.0),
+                            })
+                        });
+                        (
+                            &t.place,
+                            match t.turn {
+                                Turn::HighToFalling => Change::HighToFalling { next_tide },
+                                Turn::LowToRising => Change::LowToRising { next_tide },
+                            },
+                        )
+                    }
                     Payload::LastTrain(t) => (
                         &t.place,
                         Change::LastTrain {
                             line: &t.line,
                             destination: t.destination_name.as_deref().unwrap_or(&t.destination),
+                            next_first_in_seconds: t.next_first_in_seconds.filter(|&s| s > 0),
                         },
                     ),
                     Payload::Flyover(_) | Payload::Note(_) => unreachable!(),
@@ -182,6 +252,7 @@ impl<'a> Content<'a> {
         };
         Some(Self {
             presentation,
+            detail_target: DetailTarget::for_event(event),
             timetable,
         })
     }

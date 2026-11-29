@@ -44,9 +44,10 @@ remain steady.
 
 The gesture settles into one readable line. Hovering holds the summary and
 reveals details such as the aircraft model or the local observation time.
-Moving away lets the event fade. Clicks pass through to the app underneath,
-which keeps keyboard focus. With Reduce Motion enabled, the complete summary
-appears in place and the same details are available on hover.
+Moving away lets the event fade. When an event has a destination, a small text
+link at the bottom of its details lets the reader follow it. Clicks anywhere
+else pass through to the app underneath. Hovering preserves keyboard focus.
+The same hover details are available with Reduce Motion enabled.
 
 When reviewing a new event, try it while reading something else. Can you
 recognize it out of the corner of your eye? If you lean in, is there one more

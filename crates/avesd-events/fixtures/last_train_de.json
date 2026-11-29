@@ -1,13 +1,14 @@
 {
   "id": "preview-last_train_de",
   "kind": "last_train",
-  "occurred_at": "2026-11-22T22:49:00Z",
+  "occurred_at": "2026-11-29T19:27:00Z",
   "data": {
     "rail_region": "DE",
-    "place": "Berlin Hauptbahnhof",
+    "place": "Solingen, Hauptbahnhof",
     "time_zone": "Europe/Berlin",
-    "station": "Berlin Hauptbahnhof",
-    "line": "S7",
-    "destination": "Potsdam Hauptbahnhof"
+    "station": "Solingen, Hauptbahnhof",
+    "line": "IC 55",
+    "destination": "Koblenz Hauptbahnhof",
+    "next_first_in_seconds": 1209660
   }
 }

@@ -14,6 +14,8 @@
     "origin_name": "Los Angeles International",
     "destination_name": "Sydney Airport",
     "aircraft_type": "787-9",
-    "model": "Boeing 787-9 Dreamliner"
+    "model": "Boeing 787-9 Dreamliner",
+    "barometric_altitude_ft": 35000,
+    "ground_speed_kt": 480
   }
 }

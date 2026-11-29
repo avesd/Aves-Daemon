@@ -2,6 +2,11 @@
   "id": "preview-rain",
   "kind": "rain",
   "occurred_at": "2026-11-22T09:42:00Z",
+  "detail_ref": {
+    "kind": "coordinates",
+    "latitude": 35.0116,
+    "longitude": 135.7681
+  },
   "data": {
     "place": "Kyoto, Japan",
     "local_name": "京都",

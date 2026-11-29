@@ -8,6 +8,7 @@
     "time_zone": "Europe/Paris",
     "station": "Paris Gare de Lyon",
     "line": "RER D",
-    "destination": "Melun"
+    "destination": "Melun",
+    "next_first_in_seconds": 17940
   }
 }

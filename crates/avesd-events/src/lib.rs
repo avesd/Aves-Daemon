@@ -1,5 +1,6 @@
 //! An occurrence has a stable ID and timestamp. Its payload describes world facts.
 pub mod bridge_lift;
+pub mod detail_reference;
 pub mod flyover;
 pub mod last_train;
 pub mod note;
@@ -15,6 +16,12 @@ use serde::{Deserialize, Serialize};
 pub struct Event {
     pub id: String,
     pub occurred_at: DateTime<FixedOffset>,
+    #[serde(
+        default,
+        deserialize_with = "detail_reference::optional",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub detail_ref: Option<detail_reference::DetailReference>,
     #[serde(flatten)]
     pub payload: Payload,
 }

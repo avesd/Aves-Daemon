@@ -2,6 +2,11 @@
   "id": "preview-snowfall",
   "kind": "weather",
   "occurred_at": "2026-11-28T00:00:00Z",
+  "detail_ref": {
+    "kind": "coordinates",
+    "latitude": 35.0116,
+    "longitude": 135.7681
+  },
   "data": {
     "place": "Kyoto, Japan",
     "local_name": "京都",
