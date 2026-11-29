@@ -1,9 +1,9 @@
 use crate::overlay::{
-    effects::illustration::{Drawing, Moment, mix, oval, unmasked},
-    frame::{Canvas, Ink::*, eased},
+    effects::illustration::{Moment, TextLineScene, unmasked},
+    frame::{Canvas, Ink::*, eased, mix, oval},
 };
 
-pub(super) const ART: Drawing = Drawing {
+pub(super) const ART: TextLineScene = TextLineScene {
     seconds: 5.,
     fields,
     mask: unmasked,

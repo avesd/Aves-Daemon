@@ -78,6 +78,7 @@ impl Effect {
         self.draw_scenery(t, v, dismissal, layout, scenery)
     }
 
+    /// Returns true once this playback can reuse the icon for every subsequent frame.
     pub(super) fn draw_icon(
         &self,
         t: f64,
@@ -85,15 +86,18 @@ impl Effect {
         dismissal: f64,
         layout: &Layout,
         icon: &mut Canvas,
-    ) {
+    ) -> bool {
         icon.0.clear();
         let icon_time = t + (self.duration() - t) * dismissal;
         match self {
             Self::Illustration(art) => art.icon(icon, t, v, dismissal),
             Self::Note => note::icon(icon, icon_time),
             Self::Sunrise => sunrise::icon(icon, icon_time),
-            Self::Weather(scene) => scene.icon(icon, t, dismissal),
-            Self::BridgeLift => bridge_lift::icon(icon),
+            Self::Weather(scene) => return scene.icon(icon, t, dismissal),
+            Self::BridgeLift => {
+                bridge_lift::icon(icon);
+                return true;
+            }
             Self::TurningTide { rising } => turning_tide::draw(
                 icon,
                 true,
@@ -103,8 +107,9 @@ impl Effect {
                 *rising,
             ),
             Self::LastTrain(board) => board.icon(icon, icon_time),
-            Self::Still | Self::Rain(_) | Self::Flyover => {}
+            Self::Still | Self::Rain(_) | Self::Flyover => return true,
         }
+        false
     }
 
     pub(super) fn draw_scenery(

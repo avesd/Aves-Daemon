@@ -63,6 +63,7 @@ pub struct Playback {
     layout_dirty: bool,
     text_mask: TextMask,
     pub icon: Canvas,
+    final_icon: bool,
     pub scenery: Canvas,
     pub panel: Panel,
     sampled: Canvas,
@@ -108,6 +109,7 @@ impl Playback {
             text_mask: TextMask::default(),
             sampled: Canvas::default(),
             icon: Canvas::default(),
+            final_icon: false,
             scenery: Canvas::default(),
             panel: Panel {
                 progress: -1.,
@@ -137,7 +139,7 @@ impl Playback {
     pub fn layout_changes(&mut self, joint: f64, time: f64, end: f64) -> FrameChanges {
         self.set_text_line(joint, time, end);
         if self.layout_dirty {
-            self.sample_artwork(self.gesture_time(self.effect.duration()), false)
+            self.sample_artwork(self.gesture_time(self.effect.duration()))
         } else {
             FrameChanges::default()
         }
@@ -234,13 +236,13 @@ impl Playback {
         }
     }
 
-    fn sample_artwork(&mut self, t: f64, initial: bool) -> FrameChanges {
+    fn sample_artwork(&mut self, t: f64) -> FrameChanges {
         self.layout_dirty = false;
         let dismissal = eased(self.reading, 0., SCENERY_CLEARED);
         let reveal = eased(self.reading, SCENERY_CLEARED, SUMMARY_REVEALED);
         let mut changes = FrameChanges::default();
-        if initial || !matches!(self.effect, Effect::BridgeLift) {
-            self.effect.draw_icon(
+        if !self.final_icon {
+            self.final_icon = self.effect.draw_icon(
                 t,
                 self.variation,
                 dismissal,
@@ -312,7 +314,7 @@ impl Playback {
             || self.layout_dirty
             || (t < duration && previous_reading != self.reading)
         {
-            self.sample_artwork(t, old.progress < 0.)
+            self.sample_artwork(t)
         } else {
             FrameChanges::default()
         };

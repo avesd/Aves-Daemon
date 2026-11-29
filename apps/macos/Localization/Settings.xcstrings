@@ -606,6 +606,29 @@
         }
       }
     },
+    "illustration.kite_line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kite"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风筝"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cometa"
+          }
+        }
+      }
+    },
     "illustration.original": {
       "extractionState": "manual",
       "localizations": {
@@ -625,6 +648,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Original"
+          }
+        }
+      }
+    },
+    "illustration.paper_pinwheel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper pinwheel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纸风车"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Molinillo de papel"
           }
         }
       }
@@ -694,6 +740,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poza de marea"
+          }
+        }
+      }
+    },
+    "illustration.shorebird_tracks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorebird tracks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鸟迹"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huellas en la arena"
           }
         }
       }
@@ -790,6 +859,29 @@
         }
       }
     },
+    "illustration.wind_chime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind chime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风铃"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campana de viento"
+          }
+        }
+      }
+    },
     "illustration.window_beads": {
       "extractionState": "manual",
       "localizations": {
@@ -809,6 +901,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gotas en el vidrio"
+          }
+        }
+      }
+    },
+    "illustration.windsock_reeds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windsock and reeds"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风向袋与芦苇"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga de viento y juncos"
           }
         }
       }

@@ -1,8 +1,8 @@
 use super::Effect;
-use crate::overlay::frame::{Canvas, Ink::*, eased};
+use crate::overlay::frame::{Canvas, Ink::*, eased, mix, oval};
 
 #[derive(Clone, Copy)]
-pub(super) struct Drawing {
+pub(super) struct TextLineScene {
     pub seconds: f64,
     pub fields: fn(Moment) -> [f64; 3],
     pub mask: fn(Moment) -> TextMask,
@@ -67,20 +67,17 @@ impl TextMask {
 pub(super) fn unmasked(_: Moment) -> TextMask {
     TextMask::default()
 }
-pub(super) fn mix(a: f64, b: f64, u: f64) -> f64 {
-    a + (b - a) * u
-}
 pub(super) fn captions(p: f64, hits: [f64; 3], span: f64) -> [f64; 3] {
     hits.map(|hit| eased(p, hit, hit + span))
 }
 
 pub struct Illustration {
-    drawing: Drawing,
+    drawing: TextLineScene,
     rising: bool,
     line: TextLine,
 }
 
-impl Drawing {
+impl TextLineScene {
     pub(super) fn play(self, rising: bool) -> Effect {
         Effect::Illustration(Illustration {
             drawing: self,
@@ -178,19 +175,6 @@ pub(super) fn ring(c: &mut Canvas, x: f64, y: f64, r: f64, age: f64) {
     c.ellipse(x - radius, y - 0.21 * radius, radius * 2., radius * 0.42);
     c.stroke(Sky, 0.92 * (1. - age), 1.15, true);
 }
-pub(super) fn oval(
-    c: &mut Canvas,
-    x: f64,
-    y: f64,
-    rx: f64,
-    ry: f64,
-    ink: crate::overlay::frame::Ink,
-    alpha: f64,
-) {
-    c.ellipse(x - rx, y - ry, rx * 2., ry * 2.);
-    c.fill(ink, alpha);
-}
-
 /// A bead tapers toward its point of attachment; (x, y) is its round end.
 pub(super) fn bead(c: &mut Canvas, x: f64, y: f64, r: f64, stretch: f64) {
     c.begin();

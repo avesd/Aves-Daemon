@@ -1,5 +1,5 @@
 use super::AT_REST;
-use super::Drawing;
+use super::DockingScene;
 use crate::{
     overlay::frame::{Canvas, Ink::*, eased},
     random::Random,
@@ -12,7 +12,7 @@ pub struct Rainbow {
     slant: f64,
 }
 
-impl Drawing for Rainbow {
+impl DockingScene for Rainbow {
     fn new(random: &mut Random) -> Self {
         Self {
             radius: random.range(32., 42.),

@@ -26,6 +26,8 @@ Each event's [effects](crates/avesd-core/src/overlay/effects/) register their il
 
 The [overlay core](crates/avesd-core/src/overlay/) derives language-independent presentation data and a seeded playback instance from one event. The native client formats event text in the user's language. Each [effect](crates/avesd-core/src/overlay/effects/) emits ordered vector commands for the icon and the surrounding scenery. The playback clock controls field visibility, hover expansion, dismissal, and Reduce Motion.
 
+Use the weather [`DockingScene`](crates/avesd-core/src/overlay/effects/weather.rs) when the same object moves into the icon slot and holds its final pose as the summary appears. A [`TextLineScene`](crates/avesd-core/src/overlay/effects/illustration.rs) uses the measured positions of localized text for gestures such as a bead rolling along a window sill. Both use the shared [drawing primitives](crates/avesd-core/src/overlay/frame.rs).
+
 The native renderer reads each frame through the [C header](crates/avesd-ffi/include/avesd.h).
 
 The [event model](crates/avesd-events/src/detail_reference.rs) accepts an optional top-level `detail_ref` with event coordinates, a NOAA station ID, Tower Bridge or a Seaway region. The [overlay core](crates/avesd-core/src/overlay/detail_target.rs) selects at most one destination from the reference and event facts. The macOS client shows a localized text link at the end of the expanded details and opens its destination on request. Preparing the link is local.

@@ -111,6 +111,7 @@ mod tests {
             line: "Local".into(),
             destination: "West End".into(),
             destination_name: None,
+            next_first_in_seconds: None,
         };
         for region in [
             Some("JP"),

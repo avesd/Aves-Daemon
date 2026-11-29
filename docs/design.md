@@ -12,6 +12,22 @@ shower, the first drop lands just below the icon. A ripple spreads from that
 point as the city and rain message appear. Each gesture gives
 the eye a place to start and leads it naturally to the summary.
 
+## Let the viewer see the scene arrive
+
+Give every animated illustration a visible entrance. Begin at an empty screen
+edge or with one quiet anchor. Let an object enter, a line extend, or a shape
+unfold to establish the scene before the main gesture takes over. A fade can
+soften the entrance. The movement itself should show what arrives first and
+how the next element follows. In the windsock illustration, the mast rises
+and the loose fabric drops from its tip. Reeds appear along the bank before
+the gust bends them. In the kite illustration, the reel rolls in and pays out
+a slack line before the wind lifts the sail and pulls the line taut.
+
+Review both a fresh playback and a replay from the first frame. At screen-edge
+size, the first cue, the developing scene and the main gesture should each be
+legible. Let the entrance flow into the summary at the event's own pace. With
+Reduce Motion enabled, show the resting icon and complete summary immediately.
+
 ## Let the reader learn the panel once
 
 Every event uses the same panel component. The panel owns its screen position,

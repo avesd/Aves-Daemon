@@ -1,4 +1,4 @@
-use super::Drawing;
+use super::DockingScene;
 use crate::{
     overlay::frame::{Canvas, Ink::*, eased},
     random::Random,
@@ -12,7 +12,7 @@ pub struct Sparrow {
     lift: f64,
 }
 
-impl Drawing for Sparrow {
+impl DockingScene for Sparrow {
     fn new(random: &mut Random) -> Self {
         Self {
             first_hop: random.range(0.70, 0.94),

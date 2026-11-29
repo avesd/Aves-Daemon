@@ -1,5 +1,5 @@
 use super::AT_REST;
-use super::Drawing;
+use super::DockingScene;
 use crate::{
     overlay::frame::{Canvas, Ink::*, eased},
     random::Random,
@@ -12,7 +12,7 @@ pub struct Umbrella {
     bead_side: f64,
 }
 
-impl Drawing for Umbrella {
+impl DockingScene for Umbrella {
     fn new(random: &mut Random) -> Self {
         Self {
             closes: random.range(0.72, 1.04),

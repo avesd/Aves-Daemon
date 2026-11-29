@@ -40,7 +40,7 @@ Hover details use the event already on screen. A flight can show pressure altitu
 | --- | --- | --- |
 | Snow begins | Kyoto at 09:00 | A turning snow crystal catches on a twig as smaller flakes settle along it. |
 | Clearing after rain | London at 14:00 | A wet umbrella folds, a sparrow hops out from an eave, or a rainbow appears as the shower recedes. |
-| Wind picking up | Singapore at 16:00 | A windsock lifts, reeds bend in sequence, and one winged seed takes flight. |
+| Wind picking up | Singapore at 16:00 | A gust fills a windsock and bends the reeds, swings a glass chime by its paper strip, spins a folded pinwheel, pulls a kite line taut, or sweeps sand over a shorebird’s tracks. One print survives behind a stone. |
 | Sunrise | Lisbon at 07:26 | First light catches a lighthouse lantern and casts a long shadow from the tower. |
 | Bridge lift | Tower Bridge at 15:40 | Two rigid truss leaves rotate around their bearings. The near stone tower and its complete suspension approach remain in the icon slot. |
 | Turning tide | Saint-Malo at 16:08 | A moored boat pulls on its line, water crosses harbor steps, foam washes over a scallop, or a rock pool connects to the sea. Each follows the reported tide direction. |

@@ -196,6 +196,15 @@ impl Canvas {
         self.emit(Op::Shadow, 0, [alpha, radius, y, 0.]);
     }
 }
+pub(super) fn oval(c: &mut Canvas, x: f64, y: f64, rx: f64, ry: f64, ink: Ink, alpha: f64) {
+    c.ellipse(x - rx, y - ry, rx * 2., ry * 2.);
+    c.fill(ink, alpha);
+}
+
+pub(super) fn mix(a: f64, b: f64, u: f64) -> f64 {
+    a + (b - a) * u
+}
+
 pub fn eased(t: f64, from: f64, to: f64) -> f64 {
     let v = ((t - from) / (to - from)).clamp(0., 1.);
     v * v * (3. - 2. * v)
