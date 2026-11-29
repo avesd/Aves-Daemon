@@ -2,15 +2,18 @@
 import Foundation
 import PackageDescription
 
-let rustLibraryDirectory = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()
-    .appendingPathComponent(".build/rust").path
-struct ChannelDependencies: Decodable { let includesUpdater: Bool }
-let channelFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .appendingPathComponent("Sources/AvesdEnvironment/channels.json")
-let channels = try JSONDecoder().decode([String: ChannelDependencies].self, from: Data(contentsOf: channelFile))
+struct BuildChannel: Decodable {
+    let includesUpdater: Bool
+    let includesPreviews: Bool
+}
+let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+let channelFile = packageDirectory.appendingPathComponent("Sources/AvesdEnvironment/channels.json")
+let channels = try JSONDecoder().decode([String: BuildChannel].self, from: Data(contentsOf: channelFile))
 let selectedChannel = Context.environment["AVESD_BUILD_CHANNEL"] ?? "local"
 guard let channel = channels[selectedChannel] else { fatalError("Unknown macOS channel '\(selectedChannel)'") }
+let rustLibraryDirectory = packageDirectory.appendingPathComponent(".build/rust").appendingPathComponent(selectedChannel).path
+let localPreviewSettings: [SwiftSetting] = channel.includesPreviews
+    ? [.define("AVESD_LOCAL_PREVIEWS"), .unsafeFlags(["-Xcc", "-DAVESD_LOCAL_PREVIEWS"])] : []
 let updaterTargets: [Target] = channel.includesUpdater ? [
     .binaryTarget(
         name: "Sparkle",
@@ -33,11 +36,12 @@ let package = Package(
             dependencies: ["AvesdEnvironment", "CAvesdCore", .product(name: "PostHog", package: "posthog-ios")]
                 + (channel.includesUpdater ? ["Sparkle"] : []),
             resources: [.copy("Fonts")],
+            swiftSettings: localPreviewSettings,
             linkerSettings: [
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@loader_path/../Frameworks"]),
                 .unsafeFlags(["-L", "\(rustLibraryDirectory)/debug", "-Xlinker", "-rpath", "-Xlinker",
-                              "@loader_path/../../rust/debug", "-Xlinker", "-rpath", "-Xlinker",
-                              "@loader_path/../../../rust/debug"], .when(configuration: .debug)),
+                              "@loader_path/../../rust/\(selectedChannel)/debug", "-Xlinker", "-rpath", "-Xlinker",
+                              "@loader_path/../../../rust/\(selectedChannel)/debug"], .when(configuration: .debug)),
                 .unsafeFlags(["-L", "\(rustLibraryDirectory)/release"], .when(configuration: .release))
             ]
         ),

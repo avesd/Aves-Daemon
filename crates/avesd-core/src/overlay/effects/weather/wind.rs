@@ -1,6 +1,11 @@
-use super::super::Samples;
+use super::{Variant, WeatherEffect};
 use crate::overlay::frame::{Canvas, Ink::*, eased};
+use crate::{overlay::effects::Effect, random::Random};
 use std::f64::consts::TAU;
+
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|seed, _| {
+    Effect::Weather(WeatherEffect::Wind(Wind::new(&mut Random::new(seed))))
+})];
 
 struct Reed {
     x: f64,
@@ -32,7 +37,7 @@ fn seed(c: &mut Canvas, x: f64, y: f64, angle: f64) {
 }
 
 impl Wind {
-    pub(super) fn new(random: &mut Samples) -> Self {
+    pub(super) fn new(random: &mut Random) -> Self {
         Self {
             onset: random.range(0.36, 0.69),
             strength: random.range(0.68, 1.05),

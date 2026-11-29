@@ -1,5 +1,7 @@
 mod bridge_lift;
 mod flyover;
+mod illustration;
+pub use illustration::TextMask;
 mod last_train;
 pub use last_train::TrainBoard;
 mod note;
@@ -8,8 +10,9 @@ mod sunrise;
 mod turning_tide;
 mod variants;
 mod weather;
-pub use variants::{named_effect, variant_key};
-pub use weather::{ClearingStyle, WeatherEffect};
+#[cfg(feature = "local-previews")]
+pub use variants::{named_effect, variant_keys};
+pub use weather::WeatherEffect;
 
 use super::frame::{Canvas, eased};
 use avesd_events::Payload;
@@ -22,10 +25,12 @@ const LAST_TRAIN_CUES: [f64; 3] = [2.48, 2.76, 3.02];
 const FIELD_FADE: f64 = 0.42;
 
 pub enum Effect {
+    Still,
     Note,
     Flyover,
     Rain(RainShower),
     Weather(WeatherEffect),
+    Illustration(illustration::Illustration),
     Sunrise,
     BridgeLift,
     TurningTide { rising: bool },
@@ -41,29 +46,17 @@ impl Effect {
     }
     pub fn duration(&self) -> f64 {
         match self {
+            Self::Illustration(art) => art.duration(),
             Self::Note => 0.65,
             Self::Flyover => 2.45,
             Self::Rain(r) => r.duration_ms / 1000.,
             Self::Weather(_) => weather::CUES[2] + FIELD_FADE,
             Self::Sunrise => 6.1,
             Self::BridgeLift => 5.85,
-            Self::TurningTide { .. } => 7.35,
-            Self::LastTrain(TrainBoard::Unmarked) => 0.,
+            Self::TurningTide { .. } => TURNING_TIDE_CUES[2] + FIELD_FADE,
+            Self::Still | Self::LastTrain(TrainBoard::Unmarked) => 0.,
             Self::LastTrain(_) => LAST_TRAIN_CUES[2] + FIELD_FADE,
         }
-    }
-    /// When the uninterrupted gesture has revealed its main summary fields.
-    pub fn ready(&self) -> f64 {
-        let cues = match self {
-            Self::Note | Self::Flyover | Self::Rain(_) => return self.duration(),
-            Self::Weather(_) => weather::CUES,
-            Self::Sunrise => SUNRISE_CUES,
-            Self::BridgeLift => BRIDGE_LIFT_CUES,
-            Self::TurningTide { .. } => TURNING_TIDE_CUES,
-            Self::LastTrain(TrainBoard::Unmarked) => return 0.,
-            Self::LastTrain(_) => LAST_TRAIN_CUES,
-        };
-        cues[1] + FIELD_FADE
     }
     pub(super) fn reveal_edge(&self, width: f64, progress: f64) -> f64 {
         if matches!(self, Self::Flyover) {
@@ -94,16 +87,23 @@ impl Effect {
         icon: &mut Canvas,
     ) {
         icon.0.clear();
+        let icon_time = t + (self.duration() - t) * dismissal;
         match self {
-            Self::Note => note::icon(icon, t),
-            Self::Sunrise => sunrise::icon(icon, t),
+            Self::Illustration(art) => art.icon(icon, t, v, dismissal),
+            Self::Note => note::icon(icon, icon_time),
+            Self::Sunrise => sunrise::icon(icon, icon_time),
             Self::Weather(scene) => scene.icon(icon, t, dismissal),
             Self::BridgeLift => bridge_lift::icon(icon),
-            Self::TurningTide { rising } => {
-                turning_tide::draw(icon, true, t, v, layout.width - layout.anchor_x, *rising)
-            }
-            Self::LastTrain(board) => board.icon(icon, t),
-            Self::Rain(_) | Self::Flyover => {}
+            Self::TurningTide { rising } => turning_tide::draw(
+                icon,
+                true,
+                icon_time,
+                v,
+                layout.width - layout.anchor_x,
+                *rising,
+            ),
+            Self::LastTrain(board) => board.icon(icon, icon_time),
+            Self::Still | Self::Rain(_) | Self::Flyover => {}
         }
     }
 
@@ -123,10 +123,11 @@ impl Effect {
         }
         let room = layout.width - layout.anchor_x;
         let [a, b, c] = match self {
+            Self::Illustration(art) => return art.scenery(scenery, t, v, dismissal, visible),
             Self::Note => return [eased(t, 0., 0.28), eased(t, 0.10, 0.55), 1., 1.],
             Self::Rain(rain) => {
                 return if visible {
-                    rain.draw(t, active, scenery)
+                    rain.draw(t, scenery)
                 } else {
                     rain.frame(t * 1000., !active).field_opacity
                 };
@@ -164,7 +165,7 @@ impl Effect {
                 }
                 weather::CUES
             }
-            Self::LastTrain(TrainBoard::Unmarked) => return [1.; 4],
+            Self::Still | Self::LastTrain(TrainBoard::Unmarked) => return [1.; 4],
             Self::LastTrain(board) => {
                 if visible {
                     board.scenery(scenery, t, v);
@@ -178,36 +179,5 @@ impl Effect {
             eased(t, b, b + FIELD_FADE),
             eased(t, c, c + FIELD_FADE),
         ]
-    }
-}
-
-// SplitMix64. The upper 53 bits give a reproducible sample in [0, 1).
-pub(crate) struct Samples(pub(crate) u64);
-
-impl Samples {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^ (z >> 31)
-    }
-
-    fn index(&mut self, count: usize) -> usize {
-        if count == 1 {
-            return 0;
-        }
-        let bound = count as u64;
-        let threshold = bound.wrapping_neg() % bound;
-        loop {
-            let value = self.next();
-            if value >= threshold {
-                return (value % bound) as usize;
-            }
-        }
-    }
-
-    pub(crate) fn range(&mut self, low: f64, high: f64) -> f64 {
-        low + (high - low) * ((self.next() >> 11) as f64 / ((1u64 << 53) as f64))
     }
 }

@@ -30,6 +30,10 @@ rain, a folding umbrella, a sparrow leaving shelter and a rainbow all convey
 the same observation. Event facts still determine details such as the
 railway region, departure time and direction of the tide.
 
+The Local build lists each playable illustration on one settings page so a designer
+can repeat a particular gesture with the same event facts. The Test and Release
+builds use live event playback. Preview samples and controls are compiled for Local.
+
 In a rain shower, the first drop has a dependable landing point. Later drops
 vary in timing and position, and each ripple begins where its own drop lands.
 Leave visible space between the widest ripple and the icon. This gives each
@@ -48,4 +52,4 @@ When reviewing a new event, try it while reading something else. Can you
 recognize it out of the corner of your eye? If you lean in, is there one more
 thing worth learning? If you keep reading, can the event pass on its own?
 
-For the display preview and platform-specific behavior, see the [macOS client guide](../apps/macos/README.md).
+For Local playback previews and platform-specific behavior, see the [macOS client guide](../apps/macos/README.md).

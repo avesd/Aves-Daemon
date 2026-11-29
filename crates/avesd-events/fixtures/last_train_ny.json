@@ -1,0 +1,13 @@
+{
+  "id": "preview-last_train_ny",
+  "kind": "last_train",
+  "occurred_at": "2026-11-23T04:49:00Z",
+  "data": {
+    "rail_region": "US-NY",
+    "place": "New York Penn Station",
+    "time_zone": "America/New_York",
+    "station": "New York Penn Station",
+    "line": "Babylon Branch",
+    "destination": "Babylon"
+  }
+}

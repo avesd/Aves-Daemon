@@ -16,6 +16,7 @@ enum WeatherTransition: String, Decodable {
 }
 
 struct OverlayContent {
+    var isObservation = false
     var icon = "artwork"
     var headline = "", secondary = "", trailing = "", title = "", caption = "", accessibility = ""
     var routeDestination: String?, airlineCode: String?, airlineMark: String?
@@ -23,7 +24,6 @@ struct OverlayContent {
 }
 
 struct OverlayPresentation: Decodable {
-    private let preview: Bool
     private let presentation: Event
 
     private enum Event: Decodable {
@@ -104,9 +104,9 @@ struct OverlayPresentation: Decodable {
                 content.accessibility = text(OverlayText.noteSpoken(summary, detail))
             }
         case .observation(let place, let clock, let change):
+            content.isObservation = true
             content.headline = place.localName ?? place.place
             content.title = place.place
-            if preview { content.caption = text(OverlayText.previewLabel) }
             var label = text(OverlayText.rowEvent)
             let detail: String
             switch change {
@@ -119,10 +119,14 @@ struct OverlayPresentation: Decodable {
                 detail = text(OverlayText.rainEvent)
             case .rain(let trend, let previous, let current):
                 content.icon = "rain"
-                switch trend {
-                case .intensifying: content.secondary = text(OverlayText.rainIntensifying)
-                case .easing: content.secondary = text(OverlayText.rainEasing)
-                case .steady: content.secondary = text(OverlayText.rainSteady)
+                if current == .none {
+                    content.secondary = intensity(current)
+                } else {
+                    switch trend {
+                    case .intensifying: content.secondary = text(OverlayText.rainIntensifying)
+                    case .easing: content.secondary = text(OverlayText.rainEasing)
+                    case .steady: content.secondary = text(OverlayText.rainSteady)
+                    }
                 }
                 label = text(OverlayText.rowPrecipitation)
                 detail = text(OverlayText.rainTransition(intensity(previous), intensity(current)))
@@ -172,7 +176,6 @@ struct OverlayPresentation: Decodable {
             }
             content.rows.append((label, detail))
         }
-        if preview { content.accessibility = text(OverlayText.previewSpoken(content.accessibility)) }
         return content
     }
 }

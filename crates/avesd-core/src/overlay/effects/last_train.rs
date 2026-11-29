@@ -5,7 +5,14 @@ mod korea;
 mod long_island;
 
 use super::super::frame::{Canvas, Ink, Ink::*, eased};
+use super::{Effect, variants::Variant};
 use avesd_events::last_train::LastTrain;
+
+pub(super) fn with_variants<R>(train: &LastTrain, visit: impl FnOnce(&[Variant<'_>]) -> R) -> R {
+    visit(&[Variant::original(&|_, time| {
+        Effect::LastTrain(TrainBoard::new(train, time))
+    })])
+}
 
 pub enum TrainBoard {
     Japan { name: String, time: String },
@@ -84,4 +91,50 @@ fn lettering(c: &mut Canvas, text: &str, at: (f64, f64), size: f64, advance: f64
         c.translate(advance, 0.);
     }
     c.restore();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use avesd_events::Place;
+
+    #[test]
+    fn selects_the_board_from_the_rail_region() {
+        let mut train = LastTrain {
+            place: Place {
+                place: "Central".into(),
+                time_zone: "Asia/Tokyo".into(),
+                local_name: None,
+            },
+            rail_region: None,
+            station: "Central".into(),
+            line: "Local".into(),
+            destination: "West End".into(),
+            destination_name: None,
+        };
+        for region in [
+            Some("JP"),
+            Some("KR"),
+            Some("FR"),
+            Some("DE"),
+            Some("US-NY"),
+            None,
+            Some("?"),
+        ] {
+            train.rail_region = region.map(str::to_owned);
+            let board = TrainBoard::new(&train, "23:54");
+            assert!(
+                matches!(
+                    (region, board),
+                    (Some("JP"), TrainBoard::Japan { .. })
+                        | (Some("KR"), TrainBoard::Korea(_))
+                        | (Some("FR"), TrainBoard::France { minutes: 1434, .. })
+                        | (Some("DE"), TrainBoard::Germany)
+                        | (Some("US-NY"), TrainBoard::LongIsland(_))
+                        | (None | Some("?"), TrainBoard::Unmarked)
+                ),
+                "{region:?}"
+            );
+        }
+    }
 }

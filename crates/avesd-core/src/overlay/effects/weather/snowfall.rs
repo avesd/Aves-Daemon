@@ -1,6 +1,13 @@
-use super::super::Samples;
+use super::{Variant, WeatherEffect};
 use crate::overlay::frame::{Canvas, Ink::*, eased};
+use crate::{overlay::effects::Effect, random::Random};
 use std::f64::consts::{PI, TAU};
+
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|seed, _| {
+    Effect::Weather(WeatherEffect::Snowfall(Snowfall::new(&mut Random::new(
+        seed,
+    ))))
+})];
 
 struct Flake {
     x: f64,
@@ -66,7 +73,7 @@ fn branch_y(x: f64) -> f64 {
 }
 
 impl Snowfall {
-    pub(super) fn new(random: &mut Samples) -> Self {
+    pub(super) fn new(random: &mut Random) -> Self {
         let first = Flake {
             x: -1.5,
             radius: 6.6,

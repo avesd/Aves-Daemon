@@ -11,9 +11,14 @@ endif
 
 APP := $(call channel_field,appDirectory)/$(call channel_field,appName).app
 SWIFT_BUILD := $(call channel_field,scratchPath)
+RUST_BUILD := .build/rust/$(CHANNEL)
 CONFIGURATION ?= $(call channel_field,configuration)
 export AVESD_BUILD_CHANNEL := $(CHANNEL)
 CARGO_FLAGS := $(if $(filter release,$(CONFIGURATION)),--release)
+
+ifeq ($(call channel_field,includesPreviews),true)
+CARGO_FLAGS += --features local-previews
+endif
 
 app-path:
 	@printf '%s\n' "$(APP)"
@@ -36,7 +41,7 @@ ifeq ($(call channel_field,includesUpdater),true)
 else
 	$(RM) -r "$(APP)/Contents/Frameworks/Sparkle.framework"
 endif
-	install -C -S -m 755 .build/rust/$(CONFIGURATION)/libavesd_ffi.dylib "$(APP)/Contents/Frameworks/libavesd_ffi.dylib"
+	install -C -S -m 755 "$(RUST_BUILD)/$(CONFIGURATION)/libavesd_ffi.dylib" "$(APP)/Contents/Frameworks/libavesd_ffi.dylib"
 	mkdir -p "$(APP)/Contents/MacOS"
 	install -C -S -m 755 "$(SWIFT_BUILD)/$(CONFIGURATION)/AvesdOverlay" "$(APP)/Contents/MacOS/AvesdOverlay"
 	mkdir -p "$(APP)/Contents/Resources/Fonts"
@@ -51,7 +56,7 @@ test: rust brand
 	xcrun swift test --manifest-cache none --scratch-path "$(SWIFT_BUILD)" -c $(CONFIGURATION)
 
 rust:
-	cargo rustc $(CARGO_FLAGS) --locked --manifest-path ../../crates/avesd-ffi/Cargo.toml --target-dir .build/rust -- -C rpath=yes
+	cargo rustc $(CARGO_FLAGS) --locked --manifest-path ../../crates/avesd-ffi/Cargo.toml --target-dir "$(RUST_BUILD)" -- -C rpath=yes
 
 brand:
 	node generate-brand.ts

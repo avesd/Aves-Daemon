@@ -1,0 +1,12 @@
+{
+  "id": "preview-last_train_unmarked",
+  "kind": "last_train",
+  "occurred_at": "2026-11-22T23:49:00Z",
+  "data": {
+    "place": "Central Station",
+    "time_zone": "UTC",
+    "station": "Central Station",
+    "line": "Local",
+    "destination": "West End"
+  }
+}

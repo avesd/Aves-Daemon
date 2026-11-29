@@ -15,7 +15,7 @@ import Testing
         let fresh = UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults,
                                    environment: [:], makeConfiguration: unexpectedConfiguration)
         fresh.appStarted()
-        #expect(!fresh.isEnabled && fresh.overlayShown(.preview(.flyover)) == nil)
+        #expect(!fresh.isEnabled && fresh.overlayShown(.event(Data())) == nil)
 
         defaults.set(true, forKey: "shareAnonymousUsageStatistics")
         for (key, channel) in ChannelProfile.all where key != "release" {
@@ -23,7 +23,7 @@ import Testing
                                            environment: [:], makeConfiguration: unexpectedConfiguration)
             analytics.setEnabled(true)
             analytics.appStarted()
-            #expect(!analytics.isEnabled && analytics.overlayShown(.preview(.flyover)) == nil)
+            #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
         }
     }
 }
@@ -40,7 +40,7 @@ func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
         analytics.appStarted()
         analytics.setEnabled(true)
         #expect(analytics.isDisabledByDoNotTrack)
-        #expect(!analytics.isEnabled && analytics.overlayShown(.preview(.flyover)) == nil)
+        #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
 
         for environment in [[:], ["DO_NOT_TRACK": "0"]] {
             let nextLaunch = UsageAnalytics(isAvailable: true, defaults: defaults, environment: environment)
@@ -108,10 +108,11 @@ func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
         for (time, point) in [(0.1, inside), (0.3, inside), (0.6, .zero), (0.9, inside), (1.2, inside)] {
             try #require(overlay.advance(to: start + .seconds(time), pointer: point))
         }
-        let expandPreview = analytics.overlayShown(.preview(.flyover))
+        let flight = try eventFixture("flyover")
+        let expandFlight = analytics.overlayShown(.event(flight, source: .poll))
         analytics.setEnabled(false)
-        expandPreview?()
-        #expect(analytics.overlayShown(.preview(.flyover)) == nil)
+        expandFlight?()
+        #expect(analytics.overlayShown(.event(Data())) == nil)
         #expect(!UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults, environment: [:]).isEnabled)
         analytics.setEnabled(true)
         _ = analytics.overlayShown(.event(note, source: .poll))
@@ -123,7 +124,7 @@ func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
         let names = events.compactMap { $0["event"] as? String }
         #expect(names == ["app_started", "overlay_shown", "overlay_expanded", "overlay_shown", "overlay_shown"])
         let properties = try events.map { try #require($0["properties"] as? [String: Any]) }
-        #expect(properties.compactMap { $0["source"] as? String } == ["local_trigger", "local_trigger", "preview", "poll"])
+        #expect(properties.compactMap { $0["source"] as? String } == ["local_trigger", "local_trigger", "poll", "poll"])
         #expect(properties.compactMap { $0["event_kind"] as? String } == ["note", "note", "flyover", "note"])
         #expect(properties.allSatisfy { $0["$geoip_disable"] as? Bool == true })
         let ids = events.compactMap { $0["distinct_id"] as? String }

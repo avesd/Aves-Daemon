@@ -14,36 +14,6 @@ bool avesd_event_is_playable(const uint8_t *data, size_t len);
 
 uint64_t avesd_next_click_count(uint64_t current);
 
-typedef struct {
-    double start_ms, fall_ms, decay_ms, offset, depth, radius;
-} AvesdRainDrop;
-
-typedef struct {
-    AvesdRainDrop drops[4];
-    uint32_t count;
-    double drift, duration_ms;
-} AvesdRainShower;
-
-enum { AVESD_RAIN_BEAD, AVESD_RAIN_LINE, AVESD_RAIN_ELLIPSE, AVESD_RAIN_ARC };
-
-// x/y are relative to the icon center, in logical pixels, positive down.
-// Bead: origin and size. Line: endpoints. Ellipse/arc: center and radii.
-// Arcs start on the positive x axis and advance clockwise in degrees.
-typedef struct {
-    uint32_t kind;
-    double x, y, a, b, opacity, stroke, start_deg, sweep_deg;
-} AvesdRainShape;
-
-typedef struct {
-    AvesdRainShape shapes[5];  // Paint the first count entries in order.
-    uint32_t count;
-    double field_opacity[4];  // Icon, headline, secondary, trailing field.
-} AvesdRainFrame;
-
-AvesdRainShower avesd_rain_shower(uint64_t seed);
-// Pass the unmodified shower returned for this preview.
-AvesdRainFrame avesd_rain_frame(const AvesdRainShower *shower, double elapsed_ms, bool reduced);
-
 enum {
     AVESD_OP_BEGIN = 0,
     AVESD_OP_MOVE = 1,
@@ -87,20 +57,6 @@ enum {
     AVESD_INK_SAGE = 9,
     AVESD_INK_SKY = 10
 };
-enum {
-    AVESD_PREVIEW_FLYOVER,
-    AVESD_PREVIEW_RAIN,
-    AVESD_PREVIEW_SUNRISE,
-    AVESD_PREVIEW_BRIDGE_LIFT,
-    AVESD_PREVIEW_TURNING_TIDE,
-    AVESD_PREVIEW_LAST_TRAIN,
-    AVESD_PREVIEW_SNOWFALL,
-    AVESD_PREVIEW_CLEARING_AFTER_RAIN,
-    AVESD_PREVIEW_RISING_WIND,
-    AVESD_PREVIEW_CLEARING_SPARROW,
-    AVESD_PREVIEW_CLEARING_RAINBOW
-};
-
 // Coordinates are logical pixels relative to the icon center, positive y down.
 // Begin clears the path. Rect, RoundRect, Ellipse and Arc replace it.
 // Move/LineTo use x,y; Quad uses x,y for the endpoint and a,b for the control.
@@ -128,16 +84,21 @@ typedef struct AvesdOverlaySession AvesdOverlaySession;
 
 // The input buffer must contain size initialized bytes and stay readable and
 // unmodified until create returns. Each JSON record describes one event. NULL means invalid or unsupported.
-// Previews use the same decoder. Destroy each successful handle exactly once.
+// Destroy each successful handle exactly once.
 AvesdOverlaySession *avesd_overlay_create(const uint8_t *json, size_t size, AvesdOverlayOptions options);
-AvesdOverlaySession *avesd_overlay_preview(uint32_t kind, AvesdOverlayOptions options);
-
-// Sample slots enumerate stable UTF-8 keys. Storage has static lifetime.
-// A null data pointer marks the end of the list or an unknown sample.
-typedef struct { const uint8_t *data; size_t len; } AvesdStringView;
-AvesdStringView avesd_overlay_preview_variant_key(uint32_t kind, size_t index);
-// Pass a NUL-terminated key from this sample. An unavailable key returns NULL.
-AvesdOverlaySession *avesd_overlay_preview_named(uint32_t kind, const char *key, AvesdOverlayOptions options);
+#ifdef AVESD_LOCAL_PREVIEWS
+// Local builds expose a flat JSON catalog with process lifetime. An index belongs
+// to this catalog and is never persisted. An unknown index returns NULL.
+const char *avesd_local_preview_catalog(void);
+AvesdOverlaySession *avesd_local_preview_play(size_t index, AvesdOverlayOptions options);
+#endif
+bool avesd_overlay_uses_text_line(const AvesdOverlaySession *session);
+// Native layout supplies the separator centers and the end of the localized summary,
+// relative to the icon. A missing separator takes the line's end coordinate.
+// This setter stages the measurement for the next advance.
+void avesd_overlay_set_text_line(AvesdOverlaySession *session, double joint, double time, double end);
+typedef struct { double left, right, top, bottom; bool active; } AvesdTextMask;
+AvesdTextMask avesd_overlay_text_mask(const AvesdOverlaySession *session);
 void avesd_overlay_destroy(AvesdOverlaySession *session);
 // Content is a UTF-8 JSON presentation, borrowed for the session lifetime.
 const char *avesd_overlay_content(const AvesdOverlaySession *session);
@@ -150,9 +111,12 @@ void avesd_overlay_begin_replacement(AvesdOverlaySession *session, double elapse
 // Advances once and reports differences from the immediately preceding frame.
 // Read a full frame after creating a session. For subsequent updates, copy each
 // changed layer (including an empty layer) and retain owned copies of the others.
+// The panel flag also reports a change to the native summary text mask.
 typedef struct { bool panel, icon, scenery; } AvesdFrameChanges;
 AvesdFrameChanges avesd_overlay_advance_changes(AvesdOverlaySession *session, double elapsed_ms, bool inside);
-// Buffers are borrowed until the next advance or destroy. Copy for deferred painting.
+// Apply the measurement to the current frame immediately, without advancing the clock.
+AvesdFrameChanges avesd_overlay_layout_changes(AvesdOverlaySession *session, double joint, double time, double end);
+// Buffers are borrowed until the next advance, immediate layout update, or destroy.
 AvesdOverlayFrame avesd_overlay_frame(const AvesdOverlaySession *session);
 
 #ifdef __cplusplus

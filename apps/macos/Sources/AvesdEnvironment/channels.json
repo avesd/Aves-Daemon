@@ -1,5 +1,6 @@
 {
   "release": {
+    "includesPreviews": false,
     "name": "Release",
     "appName": "Aves Daemon",
     "bundleIdentifier": "ai.avesd.daemon",
@@ -13,6 +14,7 @@
     "appDirectory": ".build/distribution"
   },
   "local": {
+    "includesPreviews": true,
     "name": "Local",
     "appName": "Aves Daemon Local",
     "bundleIdentifier": "ai.avesd.daemon.local",
@@ -26,6 +28,7 @@
     "appDirectory": ".build"
   },
   "test": {
+    "includesPreviews": false,
     "name": "Test",
     "appName": "Aves Daemon Test",
     "bundleIdentifier": "ai.avesd.daemon.test",

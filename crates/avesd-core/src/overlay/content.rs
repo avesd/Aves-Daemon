@@ -9,7 +9,6 @@ use std::cmp::Ordering;
 #[derive(Serialize)]
 pub struct Content<'a> {
     presentation: Presentation<'a>,
-    preview: bool,
     #[serde(skip)]
     pub timetable: String,
 }
@@ -80,7 +79,7 @@ enum Trend {
 }
 
 impl<'a> Content<'a> {
-    pub fn new(event: &'a Event, preview: bool) -> Option<Self> {
+    pub fn new(event: &'a Event) -> Option<Self> {
         let mut timetable = String::new();
         let presentation = match &event.payload {
             Payload::Flyover(flight) => Presentation::Flyover { flight },
@@ -183,7 +182,6 @@ impl<'a> Content<'a> {
         };
         Some(Self {
             presentation,
-            preview,
             timetable,
         })
     }

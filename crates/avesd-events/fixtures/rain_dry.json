@@ -1,0 +1,11 @@
+{
+  "id": "preview-rain_dry",
+  "kind": "rain",
+  "occurred_at": "2026-11-22T09:42:00Z",
+  "data": {
+    "place": "Kyoto, Japan",
+    "local_name": "京都",
+    "time_zone": "Asia/Tokyo",
+    "current_intensity": "none"
+  }
+}

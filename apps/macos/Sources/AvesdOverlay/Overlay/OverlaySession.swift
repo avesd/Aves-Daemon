@@ -7,12 +7,14 @@ enum OverlayLayout {
     static let width: CGFloat = 285
     static let headerHeight: CGFloat = 42
     static let inset: CGFloat = 12
+    static let summarySpacing: CGFloat = 9
     static let markSize: CGFloat = 20
     static var markCenter: CGPoint { CGPoint(x: origin.x + inset + markSize / 2, y: origin.y + headerHeight / 2) }
 }
 
 struct OverlayFrame {
     var panel = AvesdPanel()
+    var summaryTextMask: CGRect?
     var icon: [AvesdCommand] = []
     var scenery: [AvesdCommand] = []
 
@@ -26,17 +28,29 @@ struct OverlayFrame {
     }
 }
 
+private extension AvesdPanel {
+    func hasSamePresentation(as other: Self) -> Bool {
+        alive == other.alive && opacity == other.opacity && expansion == other.expansion
+            && open_fraction == other.open_fraction && surface_opacity == other.surface_opacity
+            && traced_fraction == other.traced_fraction && trace_opacity == other.trace_opacity
+            && reveal_edge == other.reveal_edge && fields == other.fields
+    }
+}
+
 private final class PlaybackHandle {
     private let pointer: OpaquePointer
     private(set) var frame = OverlayFrame()
-    let content: OverlayContent
+    let textLayoutID: UUID?
+    private(set) var content: OverlayContent
 
     init?(_ input: OverlaySession.Input, reduced: Bool, duration: TimeInterval, seed: UInt64) {
         let options = AvesdOverlayOptions(seed: seed, hold_ms: duration * 1000, width: OverlayLayout.panelSize.width,
                                           anchor_x: OverlayLayout.markCenter.x, reduced: reduced)
         let pointer: OpaquePointer?
         switch input {
-        case .preview(let event, let variant): pointer = event.makeSession(variant: variant, options: options)
+        #if AVESD_LOCAL_PREVIEWS
+        case .preview(let entry): pointer = avesd_local_preview_play(entry.id, options)
+        #endif
         case .event(let data, _):
             pointer = data.withUnsafeBytes {
                 avesd_overlay_create($0.bindMemory(to: UInt8.self).baseAddress, $0.count, options)
@@ -50,33 +64,51 @@ private final class PlaybackHandle {
             avesd_overlay_destroy(pointer)
             return nil
         }
+        textLayoutID = avesd_overlay_uses_text_line(pointer) ? UUID() : nil
         self.pointer = pointer
         self.content = presentation.localized()
-        copyFrame(changes: AvesdFrameChanges(panel: true, icon: true, scenery: true))
+        #if AVESD_LOCAL_PREVIEWS
+        if case .preview = input { self.content.labelAsLocalPreview() }
+        #endif
+        _ = copyFrame(changes: AvesdFrameChanges(panel: true, icon: true, scenery: true))
     }
 
     deinit { avesd_overlay_destroy(pointer) }
+
+    func applyTextLine(_ positions: [SummaryTextAnchor: CGFloat]) -> OverlayFrame? {
+        guard let end = positions[.end] else { return nil }
+        return copyFrame(changes: avesd_overlay_layout_changes(pointer, positions[.joint] ?? end,
+                                                               positions[.time] ?? end, end))
+    }
 
     func beginReplacement(elapsed: TimeInterval) {
         avesd_overlay_begin_replacement(pointer, elapsed * 1000)
     }
 
     func advance(elapsed: TimeInterval, inside: Bool) -> OverlayFrame? {
-        let changes = avesd_overlay_advance_changes(pointer, elapsed * 1000, inside)
-        guard changes.panel || changes.icon || changes.scenery else { return nil }
-        copyFrame(changes: changes)
-        return frame
+        copyFrame(changes: avesd_overlay_advance_changes(pointer, elapsed * 1000, inside))
     }
 
-    private func copyFrame(changes: AvesdFrameChanges) {
+    private func copyFrame(changes: AvesdFrameChanges) -> OverlayFrame? {
+        guard changes.panel || changes.icon || changes.scenery else { return nil }
         let source = avesd_overlay_frame(pointer)
+        var redraw = changes.icon || changes.scenery || !frame.panel.hasSamePresentation(as: source.panel)
         frame.panel = source.panel
+        if changes.panel, textLayoutID != nil {
+            let mask = avesd_overlay_text_mask(pointer)
+            let bounds: CGRect? = mask.active
+                ? CGRect(x: mask.left, y: mask.top, width: mask.right - mask.left, height: mask.bottom - mask.top)
+                : nil
+            redraw = redraw || bounds != frame.summaryTextMask
+            frame.summaryTextMask = bounds
+        }
         if changes.icon {
             frame.icon = Array(UnsafeBufferPointer(start: source.icon, count: source.icon_count))
         }
         if changes.scenery {
             frame.scenery = Array(UnsafeBufferPointer(start: source.scenery, count: source.scenery_count))
         }
+        return redraw ? frame : nil
     }
 }
 
@@ -84,7 +116,9 @@ private final class PlaybackHandle {
 final class OverlaySession: ObservableObject {
     enum Input {
         enum Source: String { case poll, localTrigger = "local_trigger" }
-        case preview(OverlayPreview, variant: String? = nil)
+        #if AVESD_LOCAL_PREVIEWS
+        case preview(LocalPreview)
+        #endif
         case event(Data, source: Source = .poll)
     }
     enum Presentation { case shown, superseded, expired }
@@ -98,7 +132,13 @@ final class OverlaySession: ObservableObject {
     @Published private(set) var logo: NSImage?
     var content: OverlayContent? { handle?.content }
     var cardHeight = OverlayLayout.headerHeight
-    var animating: Bool { frame.panel.animating }
+    var animating: Bool { handle?.frame.panel.animating == true }
+    var textLayoutID: UUID? { handle?.textLayoutID }
+
+    func setSummaryTextLine(_ positions: [SummaryTextAnchor: CGFloat], for id: UUID) {
+        guard let handle, handle.textLayoutID == id, let next = handle.applyTextLine(positions) else { return }
+        frame = next
+    }
 
     init(now: @escaping () -> Date = Date.init) { self.now = now }
 
@@ -111,7 +151,7 @@ final class OverlaySession: ObservableObject {
         let displaced = pending
         pending = (next, expires, resolve)
         displaced?.resolve(.superseded)
-        if let handle, frame.panel.alive, frame.panel.progress > 0, !reduced {
+        if let handle, handle.frame.panel.alive, handle.frame.panel.progress > 0, !reduced {
             handle.beginReplacement(elapsed: started.duration(to: time).timeInterval)
         } else {
             startPending(at: time)

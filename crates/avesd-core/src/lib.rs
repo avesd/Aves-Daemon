@@ -1,6 +1,7 @@
 //! Product logic shared by Aves Daemon clients.
 
 pub mod overlay;
+mod random;
 pub mod region;
 pub use overlay::effects::rain;
 

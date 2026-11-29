@@ -13,9 +13,6 @@ import Testing
         defer { avesd_overlay_destroy(session) }
         return try decoder.decode(OverlayPresentation.self, from: Data(String(cString: avesd_overlay_content(session)).utf8))
     }
-    let previews = try OverlayPreview.allCases.map { sample in
-        try presentation(avesd_overlay_preview(UInt32(sample.descriptor.id), options))
-    }
     func eventPresentation(_ json: String) throws -> OverlayPresentation {
         try Data(json.utf8).withUnsafeBytes { bytes in
             let data = bytes.bindMemory(to: UInt8.self)
@@ -45,30 +42,29 @@ import Testing
     #expect(comparedRain.secondary == "Rain intensifying")
     #expect(comparedRain.accessibility.contains("Rain intensifying"))
 
-    for (language, menu, rain, spokenRain, sample, one, two, withinMinute) in [
-        ("en", "Settings…", "Raining", "Rain in", "Sample event.", "1 minute later", "2 minutes earlier", "within a minute"),
-        ("zh-Hans", "设置…", "正在下雨", "正在下雨", "这是示例事件。", "晚 1 分钟", "早 2 分钟", "相差不到 1 分钟"),
-        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "Evento de ejemplo.", "1 minuto después", "2 minutos antes", "menos de un minuto")
+    let flight = try eventPresentation(String(decoding: eventFixture("flyover"), as: UTF8.self))
+    let shower = try eventPresentation(String(decoding: eventFixture("rain"), as: UTF8.self))
+    let train = try eventPresentation(String(decoding: eventFixture("last_train_unmarked"), as: UTF8.self)).localized()
+    #expect(train.headline == "Central Station" && !train.trailing.isEmpty)
+    #expect(train.rows.contains { $0.value.contains("Local") && $0.value.contains("West End") })
+    for (language, menu, rain, spokenRain, one, two, withinMinute) in [
+        ("en", "Settings…", "Raining", "Rain in", "1 minute later", "2 minutes earlier", "within a minute"),
+        ("zh-Hans", "设置…", "正在下雨", "正在下雨", "晚 1 分钟", "早 2 分钟", "相差不到 1 分钟"),
+        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "1 minuto después", "2 minutos antes", "menos de un minuto")
     ] {
         let bundle = CatalogText.bundle(for: [language])
         let locale = Locale(identifier: language)
         #expect(String(localized: SettingsText.menuSettings.resource(in: bundle, locale: locale)) == menu)
         let cacheCount = String(localized: SettingsText.cacheCount(2, "8 KB").resource(in: bundle, locale: locale))
         #expect(cacheCount.contains("2") && cacheCount.contains("8 KB"))
-        for key in Set(OverlayPreview.allCases.flatMap(\.variants)) {
-            #expect(OverlayPreview.variantTitle(key, in: bundle) != "illustration." + key)
-        }
-        let rendered = previews.map { $0.localized(in: bundle, locale: locale) }
-        #expect(rendered.allSatisfy { !$0.headline.isEmpty && $0.accessibility.hasSuffix(sample) })
-        #expect(rendered[0].caption == "UA 839")
-        #expect(rendered[1].secondary == rain)
-        #expect(rendered[1].accessibility.contains(spokenRain))
+        #expect(flight.localized(in: bundle, locale: locale).caption == "UA 839")
+        let renderedRain = shower.localized(in: bundle, locale: locale)
+        #expect(renderedRain.secondary == rain && renderedRain.accessibility.contains(spokenRain))
         let within = try sunrise(minutes: 0).localized(in: bundle, locale: locale)
         #expect(within.rows.last?.value.contains(withinMinute) == true)
         #expect(within.accessibility.contains(withinMinute))
         let later = try sunrise(minutes: 1).localized(in: bundle, locale: locale)
         let earlier = try sunrise(minutes: -2).localized(in: bundle, locale: locale)
-        #expect(!later.accessibility.contains(sample) && !earlier.accessibility.contains(sample))
         #expect(later.rows.last?.value.contains(one) == true)
         #expect(earlier.rows.last?.value.contains(two) == true)
         #expect(later.accessibility.contains(one) && earlier.accessibility.contains(two))

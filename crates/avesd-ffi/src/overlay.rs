@@ -1,11 +1,14 @@
 use avesd_core::overlay::{
     content::Content,
-    effects::{Effect, Layout, named_effect, variant_key},
+    effects::{Effect, Layout},
     frame::Command,
     playback::{FrameChanges, Panel, Playback},
 };
 use avesd_events::Event;
-use std::ffi::{CStr, CString, c_char};
+use std::ffi::{CString, c_char};
+
+#[cfg(feature = "local-previews")]
+mod local_previews;
 
 pub struct Session {
     playback: Playback,
@@ -42,15 +45,16 @@ pub unsafe extern "C" fn avesd_event_is_playable(data: *const u8, len: usize) ->
         return false;
     }
     decode_event(unsafe { std::slice::from_raw_parts(data, len) })
-        .is_some_and(|event| Content::new(&event, false).is_some())
+        .is_some_and(|event| Content::new(&event).is_some())
 }
 
-enum Source<'a> {
+enum Source {
     Event,
-    Preview(Option<&'a str>),
+    #[cfg(feature = "local-previews")]
+    Preview(Option<&'static str>),
 }
 
-fn create(data: &[u8], o: Options, source: Source<'_>) -> Option<Box<Session>> {
+fn create(data: &[u8], o: Options, source: Source) -> Option<Box<Session>> {
     let event = decode_event(data)?;
     if !o.hold_ms.is_finite()
         || o.hold_ms <= 0.
@@ -60,11 +64,15 @@ fn create(data: &[u8], o: Options, source: Source<'_>) -> Option<Box<Session>> {
     {
         return None;
     }
-    let content = Content::new(&event, matches!(source, Source::Preview(_)))?;
+    let content = Content::new(&event)?;
     let effect = match source {
-        Source::Preview(Some(key)) => {
-            named_effect(&event.payload, key, o.seed, &content.timetable)?
-        }
+        #[cfg(feature = "local-previews")]
+        Source::Preview(Some(key)) => avesd_core::overlay::effects::named_effect(
+            &event.payload,
+            key,
+            o.seed,
+            &content.timetable,
+        )?,
         _ => Effect::new(&event.payload, o.seed, &content.timetable),
     };
     let layout = Layout {
@@ -96,68 +104,6 @@ pub unsafe extern "C" fn avesd_overlay_create(
         o,
         Source::Event,
     )
-}
-fn sample(kind: u32) -> Option<&'static [u8]> {
-    Some(match kind {
-        0 => include_bytes!("../../avesd-events/fixtures/flyover.json"),
-        1 => include_bytes!("../../avesd-events/fixtures/rain.json"),
-        2 => include_bytes!("../../avesd-events/fixtures/sunrise.json"),
-        3 => include_bytes!("../../avesd-events/fixtures/bridge_lift.json"),
-        4 => include_bytes!("../../avesd-events/fixtures/turning_tide.json"),
-        5 => include_bytes!("../../avesd-events/fixtures/last_train.json"),
-        6 => include_bytes!("../../avesd-events/fixtures/snowfall.json"),
-        7 | 9 | 10 => include_bytes!("../../avesd-events/fixtures/clearing_after_rain.json"),
-        8 => include_bytes!("../../avesd-events/fixtures/rising_wind.json"),
-        _ => return None,
-    })
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn avesd_overlay_preview(kind: u32, o: Options) -> Option<Box<Session>> {
-    let key = match kind {
-        9 => Some("sparrow"),
-        10 => Some("rainbow"),
-        _ => None,
-    };
-    create(sample(kind)?, o, Source::Preview(key))
-}
-
-#[repr(C)]
-pub struct StringView {
-    data: *const u8,
-    len: usize,
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn avesd_overlay_preview_variant_key(kind: u32, index: usize) -> StringView {
-    let key = sample(kind)
-        .and_then(decode_event)
-        .and_then(|event| variant_key(&event.payload, index));
-    match key {
-        Some(key) => StringView {
-            data: key.as_ptr(),
-            len: key.len(),
-        },
-        None => StringView {
-            data: std::ptr::null(),
-            len: 0,
-        },
-    }
-}
-
-/// # Safety
-/// A non-null key must point to a readable, NUL-terminated string for this call.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn avesd_overlay_preview_named(
-    kind: u32,
-    key: *const c_char,
-    o: Options,
-) -> Option<Box<Session>> {
-    if key.is_null() {
-        return None;
-    }
-    let key = unsafe { CStr::from_ptr(key) }.to_str().ok()?;
-    create(sample(kind)?, o, Source::Preview(Some(key)))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn avesd_overlay_destroy(_session: Option<Box<Session>>) {}
@@ -191,4 +137,36 @@ pub extern "C" fn avesd_overlay_frame(session: &Session) -> Frame {
         scenery: p.scenery.0.as_ptr(),
         scenery_count: p.scenery.0.len(),
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn avesd_overlay_uses_text_line(session: &Session) -> bool {
+    session.playback.uses_text_line()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn avesd_overlay_set_text_line(
+    session: &mut Session,
+    joint: f64,
+    time: f64,
+    end: f64,
+) {
+    session.playback.set_text_line(joint, time, end);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn avesd_overlay_layout_changes(
+    session: &mut Session,
+    joint: f64,
+    time: f64,
+    end: f64,
+) -> FrameChanges {
+    session.playback.layout_changes(joint, time, end)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn avesd_overlay_text_mask(
+    session: &Session,
+) -> avesd_core::overlay::effects::TextMask {
+    session.playback.text_mask()
 }

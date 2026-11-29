@@ -1,0 +1,13 @@
+{
+  "id": "preview-last_train_de",
+  "kind": "last_train",
+  "occurred_at": "2026-11-22T22:49:00Z",
+  "data": {
+    "rail_region": "DE",
+    "place": "Berlin Hauptbahnhof",
+    "time_zone": "Europe/Berlin",
+    "station": "Berlin Hauptbahnhof",
+    "line": "S7",
+    "destination": "Potsdam Hauptbahnhof"
+  }
+}

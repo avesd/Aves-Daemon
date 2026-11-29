@@ -1,12 +1,12 @@
 .PHONY: validate
 
-DRAWING_ABI_TEST := cargo test --locked -p avesd-ffi --test drawing_abi
+RUST_TESTS := cargo test --locked -p avesd-core -p avesd-ffi
 
 validate:
 	node --test scripts/maintenance/update.test.ts apps/macos/compile-localizations.test.ts
 ifeq ($(shell uname -s),Darwin)
-	$(DRAWING_ABI_TEST) --target-dir apps/macos/.build/rust
+	$(RUST_TESTS) --target-dir apps/macos/.build/rust/local
 	$(MAKE) -C apps/macos test CHANNEL=local CONFIGURATION=debug
 else
-	$(DRAWING_ABI_TEST)
+	$(RUST_TESTS)
 endif

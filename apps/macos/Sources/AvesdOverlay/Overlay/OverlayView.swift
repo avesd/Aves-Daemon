@@ -70,11 +70,14 @@ struct OverlayView: View {
                     .accessibilityHidden(true)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.cardHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            state.cardHeight = min($0, OverlayLayout.panelSize.height - OverlayLayout.origin.y)
+        }
     }
 
     private var summary: some View {
-        OverlaySummaryRow {
+        let layoutID = state.textLayoutID
+        return OverlaySummaryRow {
             if let content = state.content {
                 switch (state.frame.icon.isEmpty, content.icon) {
                 case (true, "airline"):
@@ -92,8 +95,30 @@ struct OverlayView: View {
                 }
             }
         } information: {
+            information
+        }
+        .coordinateSpace(name: SummaryTextPositions.space)
+        .onPreferenceChange(SummaryTextPositions.self) { positions in
+            if let layoutID { state.setSummaryTextLine(positions, for: layoutID) }
+        }
+        .id(layoutID)
+        .shadow(color: .black.opacity(0.72 * (1 - state.frame.panel.open_fraction)), radius: 1.8, y: 0.5)
+    }
+
+    @ViewBuilder private var information: some View {
+        if state.textLayoutID != nil {
+            summaryFields
+                .summaryTextAnchor(.end, enabled: true)
+                .modifier(SummaryTextMask(mask: state.frame.summaryTextMask))
+        } else {
+            summaryFields
+        }
+    }
+
+    private var summaryFields: some View {
+        HStack(spacing: OverlayLayout.summarySpacing) {
             if let content = state.content {
-                fields(secondary: content.secondary, trailing: content.trailing, visibility: state.frame.fieldOpacity) {
+                Group {
                     if let destination = content.routeDestination {
                         HStack(spacing: 6) {
                             Text(content.headline)
@@ -104,21 +129,19 @@ struct OverlayView: View {
                         Text(content.headline)
                     }
                 }
+                .font(BrandTypography.code(16)).opacity(state.frame.fieldOpacity(1))
+                .layoutPriority(content.isObservation ? -1 : 0)
+                if !content.secondary.isEmpty {
+                    Text("·").opacity(0.65 * state.frame.fieldOpacity(2))
+                        .summaryTextAnchor(.joint, enabled: state.textLayoutID != nil)
+                    Text(content.secondary).opacity(state.frame.fieldOpacity(2))
+                }
+                if !content.trailing.isEmpty {
+                    Text("·").opacity(0.65 * state.frame.fieldOpacity(3))
+                        .summaryTextAnchor(.time, enabled: state.textLayoutID != nil)
+                    Text(content.trailing).opacity(state.frame.fieldOpacity(3))
+                }
             }
-        }
-        .shadow(color: .black.opacity(0.72 * (1 - state.frame.panel.open_fraction)), radius: 1.8, y: 0.5)
-    }
-
-    @ViewBuilder private func fields(secondary: String, trailing: String, visibility: (Int) -> Double = { _ in 1 },
-                                     @ViewBuilder headline: () -> some View) -> some View {
-        headline().font(BrandTypography.code(16)).opacity(visibility(1))
-        if !secondary.isEmpty {
-            Text("·").opacity(0.65 * visibility(2))
-            Text(secondary).opacity(visibility(2))
-        }
-        if !trailing.isEmpty {
-            Text("·").opacity(0.65 * visibility(3))
-            Text(trailing).opacity(visibility(3))
         }
     }
 
@@ -137,7 +160,7 @@ struct OverlayView: View {
         VStack(alignment: .leading, spacing: 9) {
             Rectangle().fill(.white.opacity(0.18)).frame(height: 0.5)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title).font(.system(size: 16, design: .serif)).lineLimit(2)
+                Text(title).font(.system(size: 16, design: .serif)).lineLimit(state.content?.isObservation == true ? nil : 2)
                 Spacer(minLength: 0)
                 Text(caption).font(BrandTypography.code(12))
                     .foregroundStyle(.white.opacity(0.78)).fixedSize()
@@ -160,10 +183,10 @@ struct OverlaySummaryRow<Icon: View, Information: View>: View {
     @ViewBuilder let information: Information
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: OverlayLayout.summarySpacing) {
             icon.frame(width: OverlayLayout.markSize, height: OverlayLayout.markSize)
                 .fixedSize()
-            HStack(spacing: 9) { information }
+            information
         }
         .font(BrandTypography.code(12))
         .lineLimit(1)

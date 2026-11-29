@@ -1,6 +1,6 @@
 use super::{
     content::Content,
-    effects::{Effect, Layout},
+    effects::{Effect, Layout, TextMask},
     frame::{Canvas, eased},
 };
 use avesd_events::Event;
@@ -8,6 +8,7 @@ use avesd_events::Event;
 const HOVER_DWELL: f64 = 0.15;
 const OPEN_DURATION: f64 = 0.46;
 const SCENERY_CLEARED: f64 = 0.30;
+const SUMMARY_REVEALED: f64 = 0.76;
 const RECOVERY_DURATION: f64 = 0.20;
 const REPLACEMENT_DURATION: f64 = 0.16;
 
@@ -59,6 +60,8 @@ pub struct Playback {
     reading: f64,
     last_elapsed: f64,
     layout: Layout,
+    layout_dirty: bool,
+    text_mask: TextMask,
     pub icon: Canvas,
     pub scenery: Canvas,
     pub panel: Panel,
@@ -89,7 +92,7 @@ impl Playback {
         hold_ms: f64,
         layout: Layout,
     ) -> Self {
-        let mut random = super::effects::Samples(seed);
+        let mut random = crate::random::Random::new(seed);
         let mut session = Self {
             effect,
             reduced,
@@ -101,6 +104,8 @@ impl Playback {
             reading: 0.,
             last_elapsed: 0.,
             layout,
+            layout_dirty: false,
+            text_mask: TextMask::default(),
             sampled: Canvas::default(),
             icon: Canvas::default(),
             scenery: Canvas::default(),
@@ -114,7 +119,35 @@ impl Playback {
         session.advance(0., false);
         session
     }
-    /// Elapsed time is monotonic milliseconds since the preview opened.
+    pub fn uses_text_line(&self) -> bool {
+        !self.reduced && matches!(self.effect, Effect::Illustration(_))
+    }
+
+    pub fn set_text_line(&mut self, joint: f64, time: f64, end: f64) {
+        if self.reduced || !self.panel.alive {
+            return;
+        }
+        if let Effect::Illustration(art) = &mut self.effect {
+            self.layout_dirty |=
+                art.set_line(joint, time, end, self.layout.width - self.layout.anchor_x);
+        }
+    }
+
+    /// Apply a native measurement at the displayed instant without progressing hover or expiry.
+    pub fn layout_changes(&mut self, joint: f64, time: f64, end: f64) -> FrameChanges {
+        self.set_text_line(joint, time, end);
+        if self.layout_dirty {
+            self.sample_artwork(self.gesture_time(self.effect.duration()), false)
+        } else {
+            FrameChanges::default()
+        }
+    }
+
+    pub fn text_mask(&self) -> TextMask {
+        self.text_mask
+    }
+
+    /// Elapsed time is monotonic milliseconds since playback began.
     pub fn advance(&mut self, elapsed_ms: f64, inside: bool) -> bool {
         self.advance_changes(elapsed_ms, inside).any()
     }
@@ -193,45 +226,20 @@ impl Playback {
         self.panel.alive = self.remaining > 0. && !(replacing && self.panel.opacity <= 0.);
     }
 
-    pub fn advance_changes(&mut self, elapsed_ms: f64, inside: bool) -> FrameChanges {
-        let mut changes = FrameChanges::default();
-        if !self.panel.alive || !elapsed_ms.is_finite() {
-            return changes;
-        }
-        let elapsed = (elapsed_ms / 1000.).max(self.last_elapsed);
-        let previous = self.last_elapsed;
-        self.last_elapsed = elapsed;
-        let old = self.panel;
-        let duration = self.effect.duration();
-        let t = if self.reduced {
+    fn gesture_time(&self, duration: f64) -> f64 {
+        if self.reduced || self.reading >= SUMMARY_REVEALED {
             duration
         } else {
-            elapsed.min(duration)
-        };
-        let previous_reading = self.reading;
-        self.advance_visibility(
-            elapsed,
-            previous,
-            inside,
-            if self.reduced { 0. } else { duration },
-        );
-        let panel = &mut self.panel;
-        panel.progress = if duration == 0. { 1. } else { t / duration };
-        panel.open_fraction = eased(panel.expansion, 0.10, 0.95);
-        panel.surface_opacity = eased(panel.expansion, 0.12, 0.96);
-        panel.traced_fraction = eased(panel.expansion, 0., 0.86);
-        panel.trace_opacity = 0.9 * (1. - eased(panel.expansion, 0.76, 1.));
-        let edge = self.effect.reveal_edge(self.layout.width, panel.progress);
-        let reveal = eased(self.reading, SCENERY_CLEARED, 0.76);
-        panel.reveal_edge = edge + (self.layout.width - edge) * reveal;
-        panel.animating = panel.alive
-            && (t < duration
-                || (panel.expansion < 1. && (inside || panel.expansion > 0.))
-                || !matches!(self.fade, Fade::Timed)
-                || panel.opacity < 1.);
-        let time_changed = panel.progress != old.progress;
+            self.last_elapsed.min(duration)
+        }
+    }
+
+    fn sample_artwork(&mut self, t: f64, initial: bool) -> FrameChanges {
+        self.layout_dirty = false;
         let dismissal = eased(self.reading, 0., SCENERY_CLEARED);
-        if time_changed && (old.progress < 0. || !matches!(self.effect, Effect::BridgeLift)) {
+        let reveal = eased(self.reading, SCENERY_CLEARED, SUMMARY_REVEALED);
+        let mut changes = FrameChanges::default();
+        if initial || !matches!(self.effect, Effect::BridgeLift) {
             self.effect.draw_icon(
                 t,
                 self.variation,
@@ -241,20 +249,74 @@ impl Playback {
             );
             changes.icon = self.icon.replace_if_changed(&mut self.sampled);
         }
-        if time_changed || (t < duration && previous_reading != self.reading) {
-            panel.fields = self
-                .effect
-                .draw_scenery(
-                    t,
-                    self.variation,
-                    dismissal,
-                    &self.layout,
-                    &mut self.sampled,
-                )
-                .map(|opacity| opacity + (1. - opacity) * reveal);
-            changes.scenery = self.scenery.replace_if_changed(&mut self.sampled);
+        let fields = self
+            .effect
+            .draw_scenery(
+                t,
+                self.variation,
+                dismissal,
+                &self.layout,
+                &mut self.sampled,
+            )
+            .map(|opacity| opacity + (1. - opacity) * reveal);
+        changes.scenery = self.scenery.replace_if_changed(&mut self.sampled);
+        let mask = match &self.effect {
+            Effect::Illustration(art) => art.text_mask(self.panel.progress, self.variation, reveal),
+            _ => TextMask::default(),
+        };
+        changes.panel = fields != self.panel.fields || mask != self.text_mask;
+        self.panel.fields = fields;
+        self.text_mask = mask;
+        changes
+    }
+
+    pub fn advance_changes(&mut self, elapsed_ms: f64, inside: bool) -> FrameChanges {
+        if !self.panel.alive || !elapsed_ms.is_finite() {
+            return FrameChanges::default();
         }
-        changes.panel = *panel != old;
+        let elapsed = (elapsed_ms / 1000.).max(self.last_elapsed);
+        let previous = self.last_elapsed;
+        self.last_elapsed = elapsed;
+        let old = self.panel;
+        let previous_reading = self.reading;
+        let duration = self.effect.duration();
+        self.advance_visibility(
+            elapsed,
+            previous,
+            inside,
+            if self.reduced { 0. } else { duration },
+        );
+
+        let t = self.gesture_time(duration);
+        let panel = &mut self.panel;
+        panel.progress = if duration == 0. { 1. } else { t / duration };
+        panel.open_fraction = eased(panel.expansion, 0.10, 0.95);
+        panel.surface_opacity = eased(panel.expansion, 0.12, 0.96);
+        panel.traced_fraction = eased(panel.expansion, 0., 0.86);
+        panel.trace_opacity = 0.9 * (1. - eased(panel.expansion, 0.76, 1.));
+        let edge = self.effect.reveal_edge(self.layout.width, panel.progress);
+        let reveal = eased(self.reading, SCENERY_CLEARED, SUMMARY_REVEALED);
+        panel.reveal_edge = edge + (self.layout.width - edge) * reveal;
+        let moving_card = if inside {
+            panel.expansion < 1.
+        } else {
+            panel.expansion > 0.
+        };
+        panel.animating = panel.alive
+            && (t < duration
+                || moving_card
+                || !matches!(self.fade, Fade::Timed)
+                || panel.opacity < 1.);
+
+        let mut changes = if panel.progress != old.progress
+            || self.layout_dirty
+            || (t < duration && previous_reading != self.reading)
+        {
+            self.sample_artwork(t, old.progress < 0.)
+        } else {
+            FrameChanges::default()
+        };
+        changes.panel |= self.panel != old;
         changes
     }
 }

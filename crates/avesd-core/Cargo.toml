@@ -5,6 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+local-previews = []
+
 [dependencies]
 h3o = { version = "0.9", default-features = false }
 avesd-events = { path = "../avesd-events" }

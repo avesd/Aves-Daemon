@@ -48,8 +48,9 @@ final class UsageAnalytics: ObservableObject {
         guard isEnabled, let client else { return nil }
         let properties: [String: String]
         switch input {
-        case .preview(let sample, _):
-            properties = ["source": "preview", "event_kind": sample.descriptor.kind]
+        #if AVESD_LOCAL_PREVIEWS
+        case .preview: return nil
+        #endif
         case .event(let data, let source):
             let header = try? JSONDecoder().decode(EventHeader.self, from: data)
             properties = ["source": source.rawValue, "event_kind": header?.kind.rawValue ?? "unknown"]

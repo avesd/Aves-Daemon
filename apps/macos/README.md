@@ -22,15 +22,15 @@ The menu bar, settings, event overlays, and VoiceOver descriptions follow the ma
 
 [Settings.xcstrings](Localization/Settings.xcstrings) contains the menu and settings copy. [Overlay.xcstrings](Localization/Overlay.xcstrings) contains event summaries, detail rows, and spoken descriptions. The system reads location permission text from [InfoPlist.xcstrings](Localization/InfoPlist.xcstrings). SwiftPM checks the translations and their format arguments, compiles the resources, and generates typed Swift accessors for each UI catalog. The standalone executable and all three app channels use these resources. Event sources supply place names, flight identifiers, and personal notes verbatim.
 
-## Playback preview
+## Playback previews
 
-Click the bird in the macOS menu bar, then open **Settings… → Display**. Choose a **Preview event** and click **Preview Once**. Events with multiple illustrations offer an **Animation** menu. **Random** chooses a fresh illustration each time. Select a name to replay that illustration with new motion details. The default is a United Airlines flyover from Los Angeles to Sydney. Previews appear in the upper-right corner of the display containing the pointer. Reduce Motion shows the resting mark and summary immediately.
+In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each click starts a new playback using the selected display duration and the system's Reduce Motion preference.
 
-Rain events generate a fresh shower on each playback. The first drop lands below the icon slot and sends out a ripple as the city and rain message appear. The smaller drops vary in timing and position. Events share the same screen position, summary width, hover behavior, and display duration.
+Rain events choose between drops rippling beneath the icon, beads merging and running along a window sill, and a drop bouncing from an umbrella across the summary. An explicit current intensity of `none` opens on the static precipitation summary. Events share the same screen position, summary width, hover behavior, and display duration.
 
 Events use the [shared event and playback contracts](../../README.md#event-data-and-playback). The [session adapter](Sources/AvesdOverlay/Overlay/OverlaySession.swift) measures the native hover area and reads one frame per tick. The [Canvas renderer](Sources/AvesdOverlay/Overlay/ArtworkCanvas.swift) paints the two artwork layers while SwiftUI manages text, accessibility, and window layout.
 
-The summary row provides a 20-point icon slot and a separate information slot. Each gesture shares its origin with the icon and can extend into the surrounding panel. The resting icon stays in the row when the details open.
+The summary row provides a 20-point icon slot and a separate information slot. Each gesture shares its origin with the icon and can extend into the surrounding panel. Observation summaries give the event and time priority when a long place name needs truncation. The details show the full place name. The resting icon stays in the row when the details open.
 
 | Event | Sample | Gesture |
 | --- | --- | --- |
@@ -39,10 +39,10 @@ The summary row provides a 20-point icon slot and a separate information slot. E
 | Wind picking up | Singapore at 16:00 | A windsock lifts, reeds bend in sequence, and one winged seed takes flight. |
 | Sunrise | Lisbon at 07:26 | First light catches a lighthouse lantern and casts a long shadow from the tower. |
 | Bridge lift | Tower Bridge at 15:40 | Two rigid truss leaves rotate around their bearings. The near stone tower and its complete suspension approach remain in the icon slot. |
-| Turning tide | Saint-Malo at 16:08 | A moored boat drops with the tide and draws the line taut between its bow and the quay ring. |
+| Turning tide | Saint-Malo at 16:08 | A moored boat pulls on its line, water crosses harbor steps, foam washes over a scallop, or a rock pool connects to the sea. Each follows the reported tide direction. |
 | Last train | Ueno Station at 23:54 | The Japanese departure tiles flip to blank and the icon turns from 発 to 終. |
 
-The three weather samples can also be played through the local event endpoint. A clearing event uses the same three illustrations there and in automatic previews. Snow bends a small twig at contact, and the last reed releases its seed as it rebounds.
+Snow bends a small twig at contact, and the last reed releases its seed as it rebounds.
 
 Last trains use the railway region in the event. The five current gestures share the same panel and show the full destination in the summary or details. A Japanese split-flap board uses a complete short local name when it fits. A Korean 막차 sign clears its dot-matrix departure time. A French station clock ticks to the departure minute as its line rolls off the Départs board. A German carriage diagram pulls away from the platform sections. A New York commuter ticket receives a punch and slips away. Times on the artwork come from the event's station time zone.
 
@@ -102,14 +102,15 @@ The Settings wordmark uses the system's Futura Medium. The flyover uses the macO
 
 Choose **Settings…** from the menu bar, or reopen the running app from Finder. The same settings window comes to the front. Closing it leaves the menu bar app running. Choose **Quit Aves Daemon** to exit.
 
-Use the persistent sidebar to switch between four pages. Changes take effect while the app is running.
+Use the persistent sidebar to switch settings pages. Changes take effect while the app is running.
 
-- **Display** lets you choose 3, 5, or 8 seconds and try that duration with **Preview Once**.
+- **Display** lets you choose 3, 5, or 8 seconds.
+- **Previews** gives Local builds a [one-click gallery](#playback-previews).
 - **Data sources** lists each source and its latest request result. Add a regional API base URL to use the selected area, or enter a complete fixed event URL. Edit a source to rename or remove it. Turn off every source to pause polling playback. On upgrade, an existing custom feed becomes the sole enabled fixed source. Its default name follows the app language until you rename it. New installations start with the regional Murmur service.
 - **Rhythm** controls the base interval and optional increase after playback. Defaults are 5 minutes initially, 5 minutes per increase, and a 15-minute maximum. A round without playback restores the base interval. Fixed mode always uses the base interval. Changes to the schedule or source list restart the wait.
 - **Maintenance** contains the airline logo cache. Release builds also offer anonymous usage statistics and, when configured, software updates.
 
-**Share anonymous usage statistics** is off by default. Turning it on starts PostHog US for the Release app. It records `app_started` on subsequent launches, `overlay_shown` when a panel appears, and `overlay_expanded` the first time its details open during that playback. The overlay events include the kind of content and its source (`preview`, `poll`, or `local_trigger`).
+**Share anonymous usage statistics** is off by default. Turning it on starts PostHog US for the Release app. It records `app_started` on subsequent launches, `overlay_shown` when a panel appears, and `overlay_expanded` the first time its details open during that playback. The overlay events include the kind of content and its source (`poll` or `local_trigger`).
 
 Events use a random installation ID and include the app version and build. Location, source URLs, event IDs, and displayed text stay out of analytics. Turning the switch off stops new events immediately. Previously queued events may finish sending. Local and Test builds keep statistics disabled.
 
@@ -135,7 +136,7 @@ offer to install and relaunch.
 
 ## Airline marks
 
-With preloading enabled, the first preview warms the cache for United, Delta, and Lufthansa. The client requests monochrome SVGs from the [Soaring Symbols 0.4 release line](https://github.com/soaring-symbols/soaring-symbols#cdn). Its [brand asset notice](https://github.com/soaring-symbols/soaring-symbols/blob/main/DISCLAIMER.md) describes rights in the individual marks.
+With preloading enabled, the first flyover with an airline mark warms the cache for United, Delta, and Lufthansa. The client requests monochrome SVGs from the [Soaring Symbols 0.4 release line](https://github.com/soaring-symbols/soaring-symbols#cdn). Its [brand asset notice](https://github.com/soaring-symbols/soaring-symbols/blob/main/DISCLAIMER.md) describes rights in the individual marks.
 
 SVGs live under the user caches directory in `<bundle-id>/airline-logos/`. The standalone Swift executable uses the Local channel. Cached images older than 30 days are refreshed in the background. The cache evicts the oldest SVGs above 4 MiB. When a logo is unavailable at reveal time, the airline code stays in place for the entire pass.
 

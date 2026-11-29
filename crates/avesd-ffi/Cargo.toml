@@ -8,6 +8,9 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+local-previews = ["avesd-core/local-previews"]
+
 [dependencies]
 avesd-events = { path = "../avesd-events" }
 serde_json = "1"

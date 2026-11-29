@@ -2,9 +2,17 @@ mod clearing;
 mod snowfall;
 mod wind;
 
-use super::Samples;
+use super::variants::Variant;
 use crate::overlay::frame::{Canvas, eased};
-pub use clearing::ClearingStyle;
+use avesd_events::weather::Transition;
+
+pub(super) fn variants(transition: Transition) -> &'static [Variant<'static>] {
+    match transition {
+        Transition::Snowfall => snowfall::VARIANTS,
+        Transition::ClearingAfterRain => clearing::VARIANTS,
+        Transition::RisingWind => wind::VARIANTS,
+    }
+}
 
 pub(super) const CUES: [f64; 3] = [2.96, 3.18, 3.42];
 
@@ -15,18 +23,6 @@ pub enum WeatherEffect {
 }
 
 impl WeatherEffect {
-    pub fn clearing(style: ClearingStyle, seed: u64) -> Self {
-        Self::Clearing(clearing::Clearing::new(style, &mut Samples(seed)))
-    }
-
-    pub(super) fn snowfall(seed: u64) -> Self {
-        Self::Snowfall(snowfall::Snowfall::new(&mut Samples(seed)))
-    }
-
-    pub(super) fn wind(seed: u64) -> Self {
-        Self::Wind(wind::Wind::new(&mut Samples(seed)))
-    }
-
     pub(super) fn icon(&self, c: &mut Canvas, t: f64, dismissal: f64) {
         let settled = t + (CUES[0] - t).max(0.) * dismissal;
         match self {

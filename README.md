@@ -22,7 +22,7 @@ Native clients own their windows and input. The Rust core handles playback and d
 
 ## Event data and playback
 
-In macOS Display settings, choose a [sample event](crates/avesd-events/fixtures/) to replay it. The shared [illustration catalog](crates/avesd-core/src/overlay/effects/variants.rs) registers named drawing constructors for each event. Live playback and automatic previews sample that catalog once per playback. A named preview uses the same constructor and motion seed. To add an illustration, register it with its event and translate its preview label in the native client.
+Each event's [effects](crates/avesd-core/src/overlay/effects/) register their illustrations beside the drawing code. Live playback chooses an eligible illustration once using the [seeded random engine](crates/avesd-core/src/random.rs). Each new illustration in a registered sample appears in the Local macOS [Previews page](apps/macos/README.md#playback-previews) after its label is translated.
 
 The [overlay core](crates/avesd-core/src/overlay/) derives language-independent presentation data and a seeded playback instance from one event. The native client formats event text in the user's language. Each [effect](crates/avesd-core/src/overlay/effects/) emits ordered vector commands for the icon and the surrounding scenery. The playback clock controls field visibility, hover expansion, dismissal, and Reduce Motion.
 
@@ -32,7 +32,7 @@ The native renderer reads each frame through the [C header](crates/avesd-ffi/inc
 
 Use the Node version in `.nvmrc` and the pnpm version in `package.json`. Run
 `pnpm install --frozen-lockfile` at the repository root. Run `make validate`
-to test maintenance updates and check that Rust and the C header agree on drawing commands
+to test maintenance updates and seeded sampling, and check that Rust and the C header agree on drawing commands
 and colors. On macOS it also tests multi-source polling, authenticated playback, and usage
 analytics against local servers.
 

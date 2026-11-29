@@ -2,37 +2,36 @@ mod rainbow;
 mod sparrow;
 mod umbrella;
 
-use crate::overlay::{effects::Samples, frame::Canvas};
+use super::{Variant, WeatherEffect};
+use crate::{
+    overlay::{effects::Effect, frame::Canvas},
+    random::Random,
+};
 
 pub(super) const AT_REST: f64 = 2.78;
 
-#[derive(Clone, Copy)]
-pub enum ClearingStyle {
-    Umbrella,
-    Sparrow,
-    Rainbow,
+pub(super) const VARIANTS: &[Variant<'static>] = &[
+    Variant::new("umbrella", &build::<umbrella::Umbrella>),
+    Variant::new("sparrow", &build::<sparrow::Sparrow>),
+    Variant::new("rainbow", &build::<rainbow::Rainbow>),
+];
+
+trait Drawing: Send + Sync {
+    fn new(random: &mut Random) -> Self
+    where
+        Self: Sized;
+    fn draw(&self, canvas: &mut Canvas, time: f64);
 }
 
-pub enum Clearing {
-    Umbrella(umbrella::Umbrella),
-    Sparrow(sparrow::Sparrow),
-    Rainbow(rainbow::Rainbow),
+pub struct Clearing(Box<dyn Drawing>);
+
+fn build<T: Drawing + 'static>(seed: u64, _: &str) -> Effect {
+    let drawing = T::new(&mut Random::new(seed));
+    Effect::Weather(WeatherEffect::Clearing(Clearing(Box::new(drawing))))
 }
 
 impl Clearing {
-    pub(super) fn new(style: ClearingStyle, random: &mut Samples) -> Self {
-        match style {
-            ClearingStyle::Umbrella => Self::Umbrella(umbrella::Umbrella::new(random)),
-            ClearingStyle::Sparrow => Self::Sparrow(sparrow::Sparrow::new(random)),
-            ClearingStyle::Rainbow => Self::Rainbow(rainbow::Rainbow::new(random)),
-        }
-    }
-
-    pub(super) fn draw(&self, c: &mut Canvas, t: f64) {
-        match self {
-            Self::Umbrella(scene) => scene.draw(c, t),
-            Self::Sparrow(scene) => scene.draw(c, t),
-            Self::Rainbow(scene) => scene.draw(c, t),
-        }
+    pub(super) fn draw(&self, canvas: &mut Canvas, time: f64) {
+        self.0.draw(canvas, time);
     }
 }

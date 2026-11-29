@@ -1,6 +1,7 @@
-use crate::overlay::{
-    effects::Samples,
-    frame::{Canvas, Ink::*, eased},
+use super::Drawing;
+use crate::{
+    overlay::frame::{Canvas, Ink::*, eased},
+    random::Random,
 };
 use std::f64::consts::TAU;
 
@@ -11,8 +12,8 @@ pub struct Sparrow {
     lift: f64,
 }
 
-impl Sparrow {
-    pub(super) fn new(random: &mut Samples) -> Self {
+impl Drawing for Sparrow {
+    fn new(random: &mut Random) -> Self {
         Self {
             first_hop: random.range(0.70, 0.94),
             pause: random.range(0.10, 0.24),
@@ -21,7 +22,7 @@ impl Sparrow {
         }
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, t: f64) {
+    fn draw(&self, c: &mut Canvas, t: f64) {
         let second_hop = self.first_hop + 0.48 + self.pause;
         let a = eased(t, self.first_hop, self.first_hop + 0.48);
         let b = eased(t, second_hop, second_hop + 0.56);

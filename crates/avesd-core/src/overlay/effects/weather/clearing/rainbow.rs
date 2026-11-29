@@ -1,7 +1,8 @@
 use super::AT_REST;
-use crate::overlay::{
-    effects::Samples,
-    frame::{Canvas, Ink::*, eased},
+use super::Drawing;
+use crate::{
+    overlay::frame::{Canvas, Ink::*, eased},
+    random::Random,
 };
 
 pub struct Rainbow {
@@ -11,8 +12,8 @@ pub struct Rainbow {
     slant: f64,
 }
 
-impl Rainbow {
-    pub(super) fn new(random: &mut Samples) -> Self {
+impl Drawing for Rainbow {
+    fn new(random: &mut Random) -> Self {
         Self {
             radius: random.range(32., 42.),
             rise: random.range(23., 30.),
@@ -21,7 +22,7 @@ impl Rainbow {
         }
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, t: f64) {
+    fn draw(&self, c: &mut Canvas, t: f64) {
         let clear = eased(t, self.clearing, self.clearing + 1.24);
         let dock = eased(t, 2.12, AT_REST);
         let rx = self.radius * (1. - dock) + 8.2 * dock;

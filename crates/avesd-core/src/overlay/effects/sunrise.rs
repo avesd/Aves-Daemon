@@ -1,4 +1,7 @@
 use super::super::frame::{Canvas, Ink::*, eased};
+use super::{Effect, variants::Variant};
+
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|_, _| Effect::Sunrise)];
 
 pub fn icon(c: &mut Canvas, t: f64) {
     let light = eased(t, 0.38, 1.75);

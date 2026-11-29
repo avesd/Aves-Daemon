@@ -1,0 +1,13 @@
+{
+  "id": "preview-last_train_fr",
+  "kind": "last_train",
+  "occurred_at": "2026-11-22T22:49:00Z",
+  "data": {
+    "rail_region": "FR",
+    "place": "Paris Gare de Lyon",
+    "time_zone": "Europe/Paris",
+    "station": "Paris Gare de Lyon",
+    "line": "RER D",
+    "destination": "Melun"
+  }
+}

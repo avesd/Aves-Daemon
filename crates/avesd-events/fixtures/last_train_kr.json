@@ -1,0 +1,13 @@
+{
+  "id": "preview-last_train_kr",
+  "kind": "last_train",
+  "occurred_at": "2026-11-22T14:49:00Z",
+  "data": {
+    "rail_region": "KR",
+    "place": "Seoul Station",
+    "time_zone": "Asia/Seoul",
+    "station": "Seoul Station",
+    "line": "Line 1",
+    "destination": "인천"
+  }
+}

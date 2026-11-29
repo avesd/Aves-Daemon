@@ -1,60 +1,59 @@
-use super::{ClearingStyle, Effect, Samples, TrainBoard, WeatherEffect, rain::RainShower};
-use avesd_events::{Payload, turning_tide::Turn, weather::Transition};
+use super::{Effect, bridge_lift, flyover, last_train, note, rain, sunrise, turning_tide, weather};
+use crate::random::Random;
+use avesd_events::Payload;
 
-type Variant<'a> = (&'static str, &'a dyn Fn(u64, &str) -> Effect);
+pub(super) struct Variant<'a> {
+    #[cfg(feature = "local-previews")]
+    key: &'static str,
+    build: &'a dyn Fn(u64, &str) -> Effect,
+}
 
-/// Bind the event's facts before a caller inspects or constructs any artwork.
+impl<'a> Variant<'a> {
+    pub(super) const fn new(_key: &'static str, build: &'a dyn Fn(u64, &str) -> Effect) -> Self {
+        Self {
+            #[cfg(feature = "local-previews")]
+            key: _key,
+            build,
+        }
+    }
+
+    pub(super) const fn original(build: &'a dyn Fn(u64, &str) -> Effect) -> Self {
+        Self::new("original", build)
+    }
+}
+
 fn with_variants<R>(payload: &Payload, visit: impl FnOnce(&[Variant<'_>]) -> R) -> R {
-    let choices: &[Variant<'_>] = match payload {
-        Payload::Note(_) => &[("original", &|_, _| Effect::Note)],
-        Payload::Flyover(_) => &[("original", &|_, _| Effect::Flyover)],
-        Payload::Rain(_) => &[("original", &|seed, _| Effect::Rain(RainShower::new(seed)))],
-        Payload::Sunrise(_) => &[("original", &|_, _| Effect::Sunrise)],
-        Payload::BridgeLift(_) => &[("original", &|_, _| Effect::BridgeLift)],
-        Payload::TurningTide(event) => &[("original", &move |_, _| Effect::TurningTide {
-            rising: matches!(event.turn, Turn::LowToRising),
-        })],
-        Payload::LastTrain(train) => &[("original", &move |_, time| {
-            Effect::LastTrain(TrainBoard::new(train, time))
-        })],
-        Payload::Weather(weather) => match weather.transition {
-            Transition::Snowfall => &[("original", &|seed, _| {
-                Effect::Weather(WeatherEffect::snowfall(seed))
-            })],
-            Transition::RisingWind => &[("original", &|seed, _| {
-                Effect::Weather(WeatherEffect::wind(seed))
-            })],
-            Transition::ClearingAfterRain => &[
-                ("umbrella", &|seed, _| {
-                    Effect::Weather(WeatherEffect::clearing(ClearingStyle::Umbrella, seed))
-                }),
-                ("sparrow", &|seed, _| {
-                    Effect::Weather(WeatherEffect::clearing(ClearingStyle::Sparrow, seed))
-                }),
-                ("rainbow", &|seed, _| {
-                    Effect::Weather(WeatherEffect::clearing(ClearingStyle::Rainbow, seed))
-                }),
-            ],
-        },
-    };
-    visit(choices)
+    match payload {
+        Payload::Note(_) => visit(note::VARIANTS),
+        Payload::Flyover(_) => visit(flyover::VARIANTS),
+        Payload::Rain(event) => visit(rain::variants(event)),
+        Payload::Sunrise(_) => visit(sunrise::VARIANTS),
+        Payload::BridgeLift(_) => visit(bridge_lift::VARIANTS),
+        Payload::TurningTide(tide) => turning_tide::with_variants(tide, visit),
+        Payload::LastTrain(train) => last_train::with_variants(train, visit),
+        Payload::Weather(event) => visit(weather::variants(event.transition)),
+    }
 }
 
-pub fn variant_key(payload: &Payload, index: usize) -> Option<&'static str> {
-    with_variants(payload, |choices| choices.get(index).map(|&(key, _)| key))
+#[cfg(feature = "local-previews")]
+pub fn variant_keys(payload: &Payload) -> Vec<&'static str> {
+    with_variants(payload, |variants| variants.iter().map(|v| v.key).collect())
 }
 
-pub(super) fn random(payload: &Payload, seed: u64, local_time: &str) -> Effect {
-    with_variants(payload, |choices| {
-        // Selection has its own stream. A named replay can reuse the exact motion seed.
-        let (_, build) = choices[Samples(!seed).index(choices.len())];
-        build(seed, local_time)
+pub(super) fn random(payload: &Payload, seed: u64, time: &str) -> Effect {
+    with_variants(payload, |variants| {
+        // Choosing an illustration leaves its motion stream at the original seed.
+        let variant = Random::new(!seed)
+            .choose(variants)
+            .expect("every event has artwork");
+        (variant.build)(seed, time)
     })
 }
 
-pub fn named_effect(payload: &Payload, key: &str, seed: u64, local_time: &str) -> Option<Effect> {
-    with_variants(payload, |choices| {
-        let (_, build) = choices.iter().find(|(candidate, _)| *candidate == key)?;
-        Some(build(seed, local_time))
+#[cfg(feature = "local-previews")]
+pub fn named_effect(payload: &Payload, key: &str, seed: u64, time: &str) -> Option<Effect> {
+    with_variants(payload, |variants| {
+        let variant = variants.iter().find(|v| v.key == key)?;
+        Some((variant.build)(seed, time))
     })
 }

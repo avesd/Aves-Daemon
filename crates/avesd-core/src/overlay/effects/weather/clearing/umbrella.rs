@@ -1,7 +1,8 @@
 use super::AT_REST;
-use crate::overlay::{
-    effects::Samples,
-    frame::{Canvas, Ink::*, eased},
+use super::Drawing;
+use crate::{
+    overlay::frame::{Canvas, Ink::*, eased},
+    random::Random,
 };
 
 pub struct Umbrella {
@@ -11,8 +12,8 @@ pub struct Umbrella {
     bead_side: f64,
 }
 
-impl Umbrella {
-    pub(super) fn new(random: &mut Samples) -> Self {
+impl Drawing for Umbrella {
+    fn new(random: &mut Random) -> Self {
         Self {
             closes: random.range(0.72, 1.04),
             span: random.range(22., 26.),
@@ -21,14 +22,7 @@ impl Umbrella {
         }
     }
 
-    fn canopy(&self, t: f64) -> (f64, f64, f64) {
-        let fold = eased(t, self.closes, self.closes + 0.87);
-        let width = self.span * (1. - fold) + 4.6 * fold;
-        let hem = -4.5 + 12.4 * fold;
-        (fold, width, hem)
-    }
-
-    pub(super) fn draw(&self, c: &mut Canvas, t: f64) {
+    fn draw(&self, c: &mut Canvas, t: f64) {
         let dock = eased(t, 1.98, AT_REST);
         let scale = 1. - 0.48 * dock;
         let tilt = self.tilt * (1. - dock) - 0.29 * dock;
@@ -135,5 +129,14 @@ impl Umbrella {
             c.fill(Silver, 0.96);
         }
         c.restore();
+    }
+}
+
+impl Umbrella {
+    fn canopy(&self, t: f64) -> (f64, f64, f64) {
+        let fold = eased(t, self.closes, self.closes + 0.87);
+        let width = self.span * (1. - fold) + 4.6 * fold;
+        let hem = -4.5 + 12.4 * fold;
+        (fold, width, hem)
     }
 }
