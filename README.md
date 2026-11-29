@@ -82,6 +82,11 @@ Each channel embeds `version` as `CFBundleShortVersionString` and `build`
 as `CFBundleVersion`. Rebuilding the same manifest reuses both values.
 Prepare a new changeset release for each distinct distributed update.
 
+If version application is interrupted, rerun `make version-packages` in the same
+worktree. The command finishes only the recorded release. Run it again to apply
+any new changesets. A dry run requires the interrupted release to finish first.
+Keep the local recovery state under `.changeset/.release-apply/` until it finishes.
+
 Run `make build-macos-release` to build the Swift executable and Rust library
 in release mode for the current Mac's architecture. The local release bundle
 is `apps/macos/.build/distribution/Aves Daemon.app`. Developer ID signing

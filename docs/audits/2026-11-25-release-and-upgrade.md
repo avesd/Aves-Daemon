@@ -2,7 +2,7 @@
 
 ## Summary
 
-The joint Aves Daemon and Aves Daemon Service release audit found two defects in the macOS release tooling and one in local playback after upgrading a pre-channel build. An interrupted version application can leave the manifest ahead of its history and a retry can increment the build twice. The literal release-summary and local playback upgrade findings are resolved. The interrupted version application remains open.
+The joint Aves Daemon and Aves Daemon Service release audit found two defects in the macOS release tooling and one in local playback after upgrading a pre-channel build. All three are resolved. A retry of an interrupted version application now finishes the saved release with one version and build increment.
 
 ## Scope and Method
 
@@ -13,9 +13,10 @@ Reviewed the desktop worktree at `a4b82e7` from changeset creation through versi
 ### AUDIT-001 — An interrupted apply leaves a partial release that can be bumped twice
 
 - **Class, severity and confidence** Defect, P2, high confidence.
-- **Evidence and decision boundary** The client contract increments the build once per applied release and pairs the version with its quarterly changelog and ledger. The applicator takes a directory lock, saves the original file contents in process memory, writes the version and build, then writes history and removes consumed notes. Exception handling restores the originals while the process is running. Process termination can leave the lock and completed writes on disk. [Build contract](../../README.md#L78) · [Lock lifetime](../../scripts/release/release-apply.ts#L22) · [Original contents](../../scripts/release/release-apply.ts#L106) · [Manifest write](../../scripts/release/version.ts#L66) · [Write and rollback order](../../scripts/release/release-apply.ts#L131)
-- **Behavior and impact** A single patch was prepared against `0.1.0`, build 2. Terminating the apply process just after its manifest write left `0.1.1`, build 3, with the note still pending and the ledger still ending at `0.1.0`. A direct retry failed with `EEXIST`. Removing just the abandoned lock in the test copy and retrying applied the same note as `0.1.3`, build 4. The ledger then cited an unrecorded predecessor, `0.1.1`. The version allocator skips the reserved `0.1.2`. Recovery requires reconciling the partial writes before another application. [Version allocation](../../scripts/release/version.ts#L45) · [Ledger predecessor](../../scripts/release/release-apply.ts#L77)
+- **Evidence and decision boundary** The client contract increments the build once per applied release and pairs the version with its quarterly changelog and ledger. The original applicator took a directory lock, held the original file contents in memory, wrote the version and build, then wrote history and removed consumed notes. Exception handling restored the originals while the process was running. Process termination could leave the lock and completed writes on disk. [Build contract](../../README.md#L78) · [Original apply](https://github.com/avesd/Avesd-Core-Monorepo/blob/a4b82e7b0a185ea0554ef704a770c42a1a365cbb/scripts/release/release-apply.ts#L131)
+- **Behavior and impact** A single patch was prepared against `0.1.0`, build 2. Terminating the apply process just after its manifest write left `0.1.1`, build 3, with the note still pending and the ledger still ending at `0.1.0`. A direct retry failed with `EEXIST`. Removing just the abandoned lock in the test copy and retrying applied the same note as `0.1.3`, build 4. The ledger then cited an unrecorded predecessor, `0.1.1`. The version allocator skips the reserved `0.1.2`. Recovery requires reconciling the partial writes before another application. [Version allocation](../../scripts/release/version.ts#L45) · [Ledger predecessor](../../scripts/release/release-apply.ts#L85)
 - **Remediation and verification** Record enough of the original or intended release on disk before the first mutation to recover the same plan after its writer exits. Preserve exclusion of an active writer. Interrupt after the manifest, after each history write and during note removal. A retry should finish with one build increment, one ledger entry with the original predecessor, and the note consumed exactly once.
+- **Status** Resolved. Version application records the exact manifest, changelog, ledger and changeset operations before writing any release file. A retry finishes the saved plan under an exclusive SQLite lock before a later invocation can plan another release. The CLI regression verifies that the same release records one version and build increment, one entry for the original predecessor and one changeset consumption after a process interruption. [Recovery code](../../scripts/release/release-transaction.ts#L135) · [CLI regression](../../scripts/release/release-recovery.test.ts#L37)
 
 ### AUDIT-002 — Dollar amounts can change when creating a release note
 
@@ -41,12 +42,14 @@ Reviewed the desktop worktree at `a4b82e7` from changeset creation through versi
 - Ran the repository's ad-hoc signing branch on a temporary copy of an existing macOS Release build. Signing and the script's strict, recursive signature check passed. Developer ID signing, Apple notarization, GitHub publication, and installation through a live Sparkle feed were outside this verification. [Ad-hoc signing and verification](../../scripts/release/sign-macos.sh#L5)
 - Verified the old and new pollers against temporary SQLite state with synthetic times and transport. A read-only GitHub Release lookup returned no entry for `v0.1.0` at the time of the audit. The upgrade finding covers builds made from the earlier source.
 
+- The recovery follow-up used `make version-packages` in disposable workspaces. It stopped the process before and after the manifest replacement, after each history file replacement and after changeset deletion. Across all five points, recovery in the next quarter matched an uninterrupted release byte for byte. The result was `0.1.1`, build 3, with one ledger entry following `0.1.0` and the note consumed. A second retry made no release changes. The tests also covered interruption during recovery, a concurrent writer and a conflicting file edit. Repository-root `make validate` passed using Node v26.12.1 and Rust 1.93.0. The pinned Rust 1.100.0 toolchain was unavailable locally.
+
 ## Suggested Remediation Order
 
-1. `AUDIT-001` restores the version and history invariant across interrupted applies.
+All findings in this report are resolved.
 
 ## Follow-up Checklist
 
-- [ ] `AUDIT-001` Recover an interrupted patch with one build increment and one matching changelog and ledger entry.
+- [x] `AUDIT-001` Recover an interrupted patch with one build increment and one matching changelog and ledger entry.
 - [x] `AUDIT-002` Preserve literal dollar amounts from the Make argument to the release notes.
 - [x] `AUDIT-003` Retain the built-in source exclusions on the first poll after the port change.

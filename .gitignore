@@ -2,3 +2,4 @@
 /apps/macos/.build/
 /node_modules/
 *.orig
+/.changeset/.release-apply/

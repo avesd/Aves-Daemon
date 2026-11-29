@@ -5,9 +5,6 @@
  * @description Version
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
 export type VersionManifestKind = "deployment" | "package";
 export type BumpType = "patch" | "minor" | "major";
 
@@ -54,10 +51,9 @@ export const resolveNextVersion = (currentVersion: string, bump: BumpType): stri
     return segments.join(".");
 };
 
-export const applyVersionBump = (directory: string, kind: VersionManifestKind, bump: BumpType) => {
+export const bumpVersionManifest = (source: string, kind: VersionManifestKind, bump: BumpType) => {
     const versionFileName = kind === "deployment" ? "version.json" : "package.json";
-    const filename = join(directory, versionFileName);
-    const manifest: unknown = JSON.parse(readFileSync(filename, "utf8"));
+    const manifest: unknown = JSON.parse(source);
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) || !("version" in manifest) || typeof manifest.version !== "string") {
         throw new Error(`${versionFileName} must contain a string version field`);
     }
@@ -71,10 +67,9 @@ export const applyVersionBump = (directory: string, kind: VersionManifestKind, b
         Object.assign(manifest, { build: build + 1 });
     }
     manifest.version = nextVersion;
-    writeFileSync(filename, `${JSON.stringify(manifest, null, 2)}\n`);
     return {
         currentVersion,
         nextVersion,
-        versionFileName,
+        contents: `${JSON.stringify(manifest, null, 2)}\n`,
     };
 };

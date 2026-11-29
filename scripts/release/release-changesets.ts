@@ -10,6 +10,8 @@ import { applyReleases } from "./release-apply.ts";
 import { createChangeset } from "./release-notes.ts";
 import { planReleases } from "./release-plan.ts";
 import { discoverReleaseTargets } from "./release-targets.ts";
+import { previewRelease } from "./release-transaction.ts";
+import type { ReleasePlan } from "./release-types.ts";
 import { outro } from "@clack/prompts";
 import { randomUUID } from "node:crypto";
 import * as Path from "node:path";
@@ -49,7 +51,25 @@ const main = async (): Promise<void> => {
         await addChangeset();
         return;
     }
-    const plan = planReleases(root, process.env.AVESD_CHANGESET_TARGET || undefined);
+    const planRelease = () => planReleases(root, process.env.AVESD_CHANGESET_TARGET || undefined);
+    if (command === "plan") {
+        describePlan(previewRelease(root, planRelease));
+        return;
+    }
+
+    const result = applyReleases(root, () => {
+        const plan = planRelease();
+        describePlan(plan);
+        return plan;
+    });
+    if (result === "recovered") {
+        console.log("Recovered the interrupted release application");
+    } else if (result === "applied") {
+        console.log("Updated version manifests and quarterly changelog/ledger pairs");
+    }
+};
+
+const describePlan = (plan: ReleasePlan): void => {
     if (!plan.changes.length) {
         console.log("No pending release changesets");
         return;
@@ -57,10 +77,6 @@ const main = async (): Promise<void> => {
     for (const change of plan.changes) {
         const manifest = change.kind === "deployment" ? "version.json" : "package.json";
         console.log(`${change.path}: ${change.currentVersion} -> ${change.nextVersion} (${change.bump}) via ${manifest}`);
-    }
-    if (command === "apply") {
-        applyReleases(plan);
-        console.log("Updated version manifests and quarterly changelog/ledger pairs");
     }
 };
 
