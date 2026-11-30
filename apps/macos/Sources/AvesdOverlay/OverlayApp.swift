@@ -23,6 +23,7 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
     private lazy var localServer = LocalMurmurServer(
         port: environment.channel.localPort,
         events: localEvents,
+        agents: AgentAccess(defaults: environment.preferences, directory: environment.supportDirectory.appending(path: "agent-connections")),
         credential: LocalServerToken(service: environment.localTokenService).value(reset:),
         allowsTrigger: { [preferences] in preferences.allowsTriggers },
         trigger: { [eventPolling, presenter] id, event, expires in

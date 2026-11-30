@@ -36,6 +36,9 @@ endif
 
 build: rust brand
 	xcrun swift build --manifest-cache none --scratch-path "$(SWIFT_BUILD)" -c $(CONFIGURATION) --product AvesdOverlay
+	xcrun swift build --manifest-cache none --scratch-path "$(SWIFT_BUILD)" -c $(CONFIGURATION) --product avesd-mcp
+	mkdir -p "$(APP)/Contents/Helpers"
+	install -C -S -m 755 "$(SWIFT_BUILD)/$(CONFIGURATION)/avesd-mcp" "$(APP)/Contents/Helpers/avesd-mcp"
 	mkdir -p "$(APP)/Contents/Frameworks"
 ifeq ($(call channel_field,includesUpdater),true)
 	rsync -a --delete "$(SWIFT_BUILD)/$(CONFIGURATION)/Sparkle.framework/" "$(APP)/Contents/Frameworks/Sparkle.framework/"

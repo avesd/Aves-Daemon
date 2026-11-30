@@ -26,10 +26,12 @@ let package = Package(
     name: "AvesdOverlay",
     defaultLocalization: "en",
     platforms: [.macOS(.v13)],
+    products: [.executable(name: "avesd-mcp", targets: ["AvesdMCP"])],
     dependencies: [.package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.1.3")],
     targets: updaterTargets + [
         .plugin(name: "CompileLocalizations", capability: .buildTool()),
         .target(name: "AvesdEnvironment", resources: [.embedInCode("channels.json")], plugins: ["CompileLocalizations"]),
+        .executableTarget(name: "AvesdMCP", dependencies: ["AvesdEnvironment"]),
         .systemLibrary(name: "CAvesdCore"),
         .executableTarget(
             name: "AvesdOverlay",

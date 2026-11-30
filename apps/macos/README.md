@@ -90,6 +90,22 @@ curl --fail-with-body "$base/v1/trigger" \
 
 An invalid token returns `401`. A valid token with immediate display disabled returns `403`. Invalid event data, mismatched IDs and past expiry dates return `422`. A storage or playback failure returns `503`; a failed playback can be retried with the same ID.
 
+## Agent connections
+
+The macOS app includes a local MCP server at `Contents/Helpers/avesd-mcp`. Its only tool, `show_note`, takes a short `summary` and optional hover `detail`. Ask a connected agent to show a note when a build finishes or needs your attention. A successful call means playback was accepted. The screen-edge panel preserves keyboard focus.
+
+1. Open **Settings → Data sources → Agent connections** and choose **Connect Agent…**.
+2. Select your client and give the connection a recognizable name. On first setup, the sheet explains when authorization will also enable the local server and immediate display for authorized scripts. You can add connections while access is paused. To resume delivery, turn on agent notes, the local server, and immediate display in Settings.
+3. Choose **Allow and Copy Setup**. For Codex or Claude Code, run the copied user-level setup command in Terminal. For Claude Desktop or another client that reads `mcpServers` JSON, merge the copied server entry into its MCP configuration. Each connection has a stable registration name shown in Settings, so several grants can coexist in one client. Reconnect the client and ask it to use `show_note`.
+
+Existing entries registered under a build channel's earlier name continue to work. When copying setup again, including after moving the app, replace that entry with the one named in Settings.
+
+Agent access starts off in every build channel. Turning it off blocks the next call from all agents and keeps their connections for later. **Revoke** invalidates only the selected connection, including calls from an already running helper. The local server and immediate display switches also apply. To stop launching the helper, disable or remove Avesd in the MCP client. It exits when the client closes its standard input.
+
+Each connection has a separate key in an owner-only file under the channel's Application Support directory. The copied configuration contains the helper and credential file paths. The helper encrypts each note for the connected app and verifies its receipt. The app checks the grant, the message authentication and a one-minute delivery deadline before submitting a personal note for immediate display. Script tokens, queued events, and the regional feed use the existing local server contract.
+
+If the helper loses the receipt, it retries the same encrypted delivery once within its deadline. The app uses the delivery ID to recognize a note it already accepted. If the helper still cannot confirm the outcome, the tool reports that the note may already have appeared. A separate tool call creates a new delivery, so agents should avoid resending automatically after an unknown outcome.
+
 ## Typography
 
 The Settings wordmark uses the system's Futura Medium. The flyover uses the macOS serif face for airline names and the system UI face for details, including their localized Chinese glyphs. Flight codes use IBM Plex Mono Medium, the only bundled font. The app registers it for its own process. The font and its OFL notice come from the [pinned Google Fonts distribution](https://github.com/google/fonts/tree/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono).

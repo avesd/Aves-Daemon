@@ -14,8 +14,10 @@ struct LocalHTTPResponse {
     var body = Data()
     var headers: [String: String] = [:]
 
-    static func json(_ status: Int, _ fields: [String: String]) -> Self {
-        Self(status: status, body: (try? JSONEncoder().encode(fields)) ?? Data())
+    static func json(_ status: Int, _ fields: [String: String]) -> Self { json(status, encoding: fields) }
+
+    static func json(_ status: Int, encoding payload: some Encodable) -> Self {
+        Self(status: status, body: (try? JSONEncoder().encode(payload)) ?? Data())
     }
 
     static func error(_ status: Int, _ code: String) -> Self { .json(status, ["error": code]) }

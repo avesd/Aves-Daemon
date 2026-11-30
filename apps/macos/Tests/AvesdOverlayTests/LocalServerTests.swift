@@ -10,13 +10,14 @@ private struct Reply {
     var fields: [String: String] { (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:] }
 }
 
-private func request(_ base: URL, _ path: String, method: String = "GET", token: String? = nil,
+private func request(_ base: URL, _ path: String, method: String = "GET", token: String? = nil, authorization: String? = nil,
                      body: Data? = nil) async throws -> Reply {
     var request = URLRequest(url: URL(string: path, relativeTo: base)!, cachePolicy: .reloadIgnoringLocalCacheData,
                              timeoutInterval: 3)
     request.httpMethod = method
     request.httpBody = body
     if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+    if let authorization { request.setValue(authorization, forHTTPHeaderField: "Authorization") }
     if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
     let (data, response) = try await URLSession.shared.data(for: request)
     return Reply(code: try #require(response as? HTTPURLResponse).statusCode, data: data)
@@ -56,7 +57,8 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
                 resolve(result)
             }
         }
-        let server = LocalMurmurServer(port: 0, events: events, credential: { reset in
+        let agents = AgentAccess(defaults: defaults, directory: directory.appending(path: "agents"))
+        let server = LocalMurmurServer(port: 0, events: events, agents: agents, credential: { reset in
             if reset { key = "second" }
             return key
         }, allowsTrigger: { prefs.allowsTriggers },
@@ -129,5 +131,221 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         #expect(try await request(restarted, feed).data == note)
         let later = try await LocalEventStore(url: database).candidate(excluding: [], now: Date.now.addingTimeInterval(4 * 60 * 60))
         #expect(later == nil)
+    }
+}
+
+private final class MCPTestBundle: NSObject {}
+
+@MainActor
+private final class AgentNoteRelay {
+    var received: [Data] = []
+    var replacement: Data?
+    var afterLosingReceipt: (() -> Void)?
+
+    func forward(_ incoming: LocalHTTPRequest, to base: URL) async -> LocalHTTPResponse {
+        received.append(incoming.body)
+        guard let upstream = try? await request(base, "/v1/agent/notes", method: "POST", authorization: incoming.authorization,
+                                                body: replacement ?? incoming.body) else { return LocalHTTPResponse(status: 502) }
+        if upstream.code == 200, let afterLosingReceipt {
+            self.afterLosingReceipt = nil
+            afterLosingReceipt()
+            return LocalHTTPResponse(status: 200)
+        }
+        return LocalHTTPResponse(status: upstream.code, body: upstream.data)
+    }
+}
+
+@MainActor
+@Test func pairingWhilePausedPreservesSwitchesAndRegistrationNames() async throws {
+    try await withDefaults { defaults in
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let agents = AgentAccess(defaults: defaults, directory: directory)
+        let prefs = DaemonPreferences(defaults: defaults)
+        let first = try agents.connect(client: .codex, name: "Work", port: 1234, preferences: prefs)
+        #expect(agents.enabled && prefs.localServerEnabled && prefs.allowsTriggers)
+        agents.enabled = false
+        prefs.localServerEnabled = false
+        prefs.allowsTriggers = false
+        let second = try agents.connect(client: .codex, name: "Work", port: 1234, preferences: prefs)
+        #expect(!agents.enabled && !prefs.localServerEnabled && !prefs.allowsTriggers)
+        #expect(first.registrationName != second.registrationName)
+        #expect(try agents.configuration(for: first).contains("'\(first.registrationName)'"))
+        #expect(try agents.configuration(for: second).contains("'\(second.registrationName)'"))
+        let restored = AgentAccess(defaults: defaults, directory: directory)
+        #expect(restored.connections.map(\.registrationName) == [first.registrationName, second.registrationName])
+        #expect(!restored.enabled)
+        try restored.revoke(first)
+        try restored.revoke(second)
+        let third = try restored.connect(client: .claudeDesktop, name: "工作", port: 1234, preferences: prefs)
+        let json = try JSONSerialization.jsonObject(with: Data(restored.configuration(for: third).utf8)) as? [String: Any]
+        #expect((json?["mcpServers"] as? [String: Any])?[third.registrationName] != nil)
+        #expect(!restored.enabled && !prefs.localServerEnabled && !prefs.allowsTriggers)
+    }
+}
+
+@MainActor
+private func start(_ listener: LoopbackHTTPListener) async throws -> UInt16 {
+    var result: Result<UInt16, Error>?
+    listener.start { result = .success($0) } failed: { result = .failure($0) }
+    let deadline = ContinuousClock.now + .seconds(5)
+    while result == nil && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+    return try #require(result).get()
+}
+
+@MainActor
+@Test func connectedAgentCanOnlyShowNotesAndHonorsLiveRevocation() async throws {
+    try await withDefaults { defaults in
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let agents = AgentAccess(defaults: defaults, directory: directory.appending(path: "agents"))
+        let prefs = DaemonPreferences(defaults: defaults)
+        let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
+        let overlay = OverlaySession()
+        var polling: EventPolling?
+        var headlines: [String] = []
+        let server = LocalMurmurServer(port: 0, events: events,
+                                       agents: agents, credential: { _ in "script-key" }, allowsTrigger: { prefs.allowsTriggers },
+                                       trigger: { id, body, expires in
+            guard let polling else { return .unavailable }
+            return polling.trigger(id: id, data: body, expires: expires) { data, deadline, resolve in
+                let accepted = overlay.play(.event(data), reduced: true, duration: 3, expires: deadline, resolve: resolve)
+                if accepted, let headline = overlay.content?.headline { headlines.append(headline) }
+                return accepted
+            }
+        }, onReady: {})
+        defer { server.stop() }
+        let base = try await start(server)
+        polling = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
+        let route = "/v1/agent/notes"
+        let relay = AgentNoteRelay()
+        let listener = try LoopbackHTTPListener(port: 0) { await relay.forward($0, to: base) }
+        defer { listener.stop() }
+        let relayPort = try await start(listener)
+        let port = UInt16(try #require(base.port))
+        #expect(!agents.enabled)
+        let grant = try agents.connect(client: .codex, name: "Work", port: relayPort, preferences: prefs)
+        agents.enabled = false
+        let other = try agents.connect(client: .claudeDesktop, name: "", port: port, preferences: prefs)
+        let file = agents.credentialFile(for: grant)
+        let credential = try JSONDecoder().decode(AgentCredential.self, from: Data(contentsOf: file))
+        let authorization = "Avesd-Agent \(grant.id.uuidString)"
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+        let config = try agents.configuration(for: grant)
+        #expect(config.hasPrefix("codex mcp add ") && config.contains(file.path))
+        #expect(try agents.configuration(for: other).contains("\"mcpServers\""))
+        let restored = AgentAccess(defaults: defaults, directory: directory.appending(path: "agents"))
+        #expect(try restored.credential(for: grant.id)?.id == grant.id && restored.connections.count == 2)
+        let delivery = AgentDelivery(note: AgentNote(summary: "Private note", detail: nil))
+        let plain = try JSONEncoder().encode(delivery)
+        let body = try credential.seal(plain, as: .note)
+        #expect(try await request(base, route, method: "POST", token: "script-key", body: body).code == 401)
+        #expect(try await request(base, route, method: "POST", authorization: authorization, body: plain).code == 401)
+        #expect(try await request(base, "/v1/trigger", method: "POST", authorization: authorization, body: body).code == 401)
+        #expect(try await request(base, "/v1/events/x", method: "PUT", authorization: authorization, body: body).code == 401)
+
+        let helper = Process()
+        let products = Bundle(for: MCPTestBundle.self).bundleURL.deletingLastPathComponent()
+        helper.executableURL = products.appending(path: "avesd-mcp")
+        helper.arguments = ["--connection", file.path]
+        let input = Pipe(), output = Pipe()
+        helper.standardInput = input
+        helper.standardOutput = output
+        try helper.run()
+        let timeout = Task.detached {
+            try await Task.sleep(for: .seconds(10))
+            if helper.isRunning { helper.terminate() }
+        }
+        defer {
+            timeout.cancel()
+            try? input.fileHandleForWriting.close()
+            if helper.isRunning { helper.terminate() }
+        }
+        var replies = output.fileHandleForReading.bytes.lines.makeAsyncIterator()
+        func nextReply() async throws -> [String: Any] {
+            guard let line = try await replies.next(),
+                  let reply = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] else {
+                throw CocoaError(.coderReadCorrupt)
+            }
+            return reply
+        }
+        func exchange(_ message: String) async throws -> [String: Any] {
+            try input.fileHandleForWriting.write(contentsOf: Data((message + "\n").utf8))
+            return try await nextReply()
+        }
+        let initReply = try await exchange(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"test","version":"1"},"capabilities":{}}}"#)
+        #expect((initReply["result"] as? [String: Any])?["protocolVersion"] as? String == "2025-11-25")
+        try input.fileHandleForWriting.write(contentsOf: Data("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n".utf8))
+        let listing = try await exchange(#"{"jsonrpc":"2.0","id":"list","method":"tools/list"}"#)
+        let tools = (listing["result"] as? [String: Any])?["tools"] as? [[String: Any]]
+        #expect(tools?.compactMap { $0["name"] as? String } == ["show_note"])
+        let pings = Data((#"{"jsonrpc":"2.0","id":20,"method":"ping"}"# + "\n" +
+                          #"{"jsonrpc":"2.0","id":21,"method":"ping"}"# + "\n").utf8)
+        try input.fileHandleForWriting.write(contentsOf: pings.prefix(15))
+        try input.fileHandleForWriting.write(contentsOf: pings.dropFirst(15))
+        #expect(try await nextReply()["id"] as? Int == 20)
+        #expect(try await nextReply()["id"] as? Int == 21)
+        let call = #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"show_note","arguments":{"summary":"Tests finished","detail":"All passed."}}}"#
+        func callNote() async throws -> (failed: Bool, text: String) {
+            let response = try await exchange(call)
+            guard let result = response["result"] as? [String: Any], let failed = result["isError"] as? Bool,
+                  let content = result["content"] as? [[String: String]], let text = content.first?["text"] else {
+                throw CocoaError(.coderReadCorrupt)
+            }
+            return (failed, text)
+        }
+        let paused = try await callNote()
+        #expect(paused.failed && paused.text == AgentDeliveryError.paused.localizedDescription && relay.received.count == 1)
+        agents.enabled = true
+        prefs.allowsTriggers = false
+        let disabled = try await callNote()
+        #expect(disabled.failed && disabled.text == AgentDeliveryError.triggerDisabled.localizedDescription)
+        prefs.allowsTriggers = true
+        for (note, sent, expected) in [
+            (delivery.note, Date.now.addingTimeInterval(-65), AgentDeliveryError.expired),
+            (delivery.note, Date.now.addingTimeInterval(65), .invalidTime),
+            (AgentNote(summary: " ", detail: nil), Date.now, .invalidNote)
+        ] {
+            relay.replacement = try credential.seal(JSONEncoder().encode(AgentDelivery(note: note, sent: sent)), as: .note)
+            let attempts = relay.received.count
+            let rejection = try await callNote()
+            #expect(rejection.failed && rejection.text == expected.localizedDescription && relay.received.count == attempts + 1)
+        }
+        relay.replacement = nil
+        relay.afterLosingReceipt = {}
+        relay.received.removeAll()
+        let recovered = try await callNote()
+        #expect(!recovered.failed && recovered.text.contains("already accepted"))
+        #expect(relay.received.count == 2 && relay.received.first == relay.received.last)
+        #expect(headlines == ["Tests finished"])
+        relay.afterLosingReceipt = { agents.enabled = false }
+        relay.received.removeAll()
+        let uncertain = try await callNote()
+        #expect(uncertain.failed && uncertain.text == AgentDeliveryError.deliveryUnknown.localizedDescription)
+        #expect(relay.received.count == 2 && relay.received.first == relay.received.last)
+        #expect(headlines == ["Tests finished", "Tests finished"])
+        agents.enabled = true
+        #expect(try await !callNote().failed)
+        try agents.revoke(grant)
+        #expect(try await callNote().failed)
+        #expect(try await request(base, route, method: "POST", authorization: authorization, body: body).code == 401)
+        #expect(headlines == Array(repeating: "Tests finished", count: 3) && overlay.content?.rows.first?.value == "All passed.")
+        let stored = try agents.credential(for: other.id)
+        let otherKey = try #require(stored)
+        let otherAuth = "Avesd-Agent \(other.id.uuidString)"
+        #expect(try await request(base, route, method: "POST", authorization: otherAuth, body: body).code == 401)
+        let otherNote = try otherKey.seal(plain, as: .note)
+        for _ in 0..<2 {
+            #expect(try await request(base, route, method: "POST", authorization: otherAuth, body: otherNote).code == 200)
+        }
+        #expect(headlines == ["Tests finished", "Tests finished", "Tests finished", "Private note"])
+        let modern = try await exchange(#"{"jsonrpc":"2.0","id":4,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"}}}}"#)
+        let discovery = try #require(modern["result"] as? [String: Any])
+        #expect(discovery["resultType"] as? String == "complete" && discovery["ttlMs"] is Int && discovery["cacheScope"] as? String == "public")
+        try input.fileHandleForWriting.close()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while helper.isRunning && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(!helper.isRunning)
+        #expect(helper.terminationStatus == 0)
     }
 }

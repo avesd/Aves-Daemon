@@ -27,6 +27,8 @@ struct LocalServerSettings: View {
                 Toggle(SettingsText.serverTrigger.string, isOn: $preferences.allowsTriggers)
                 if let feedback { Text(feedback).font(.caption).foregroundStyle(.secondary) }
             }
+            Divider()
+            AgentSettings(access: server.agents, preferences: preferences, port: server.port)
         }
         .toggleStyle(.switch)
         .alert(SettingsText.serverConfirmReset.string, isPresented: $confirmReset) {

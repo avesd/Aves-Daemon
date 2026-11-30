@@ -1,6 +1,13 @@
+import AvesdEnvironment
 import CAvesdCore
 import Combine
 import Foundation
+
+private extension LocalHTTPResponse {
+    static func agentError(_ error: AgentDeliveryError) -> Self {
+        .json(error.httpStatus, encoding: AgentErrorResponse(error: error))
+    }
+}
 
 @MainActor
 final class LocalMurmurServer: ObservableObject {
@@ -11,19 +18,21 @@ final class LocalMurmurServer: ObservableObject {
 
     @Published private(set) var state = State.stopped
     private(set) var token: String?
+    let agents: AgentAccess
     private let events: LocalEventStore
-    private let port: UInt16
+    let port: UInt16
     private let credential: (_ reset: Bool) throws -> String
     private let allowsTrigger: () -> Bool
     private let trigger: (String, Data, TimeInterval?) -> EventPolling.TriggerResult
     private let onReady: () -> Void
     private var listener: LoopbackHTTPListener?
 
-    init(port: UInt16, events: LocalEventStore, credential: @escaping (Bool) throws -> String,
+    init(port: UInt16, events: LocalEventStore, agents: AgentAccess, credential: @escaping (Bool) throws -> String,
          allowsTrigger: @escaping () -> Bool, trigger: @escaping (String, Data, TimeInterval?) -> EventPolling.TriggerResult,
          onReady: @escaping () -> Void) {
         self.port = port
         self.events = events
+        self.agents = agents
         self.credential = credential
         self.allowsTrigger = allowsTrigger
         self.trigger = trigger
@@ -72,7 +81,8 @@ final class LocalMurmurServer: ObservableObject {
         let regional = path.count == 5 && path[0...2] == ["", "v1", "regions"] && path[4] == "event"
         let put = path.count == 4 && path[0...2] == ["", "v1", "events"] && !path[3].isEmpty
         let immediate = path == ["", "v1", "trigger"]
-        guard regional || put || immediate else { return .error(404, "unknown_endpoint") }
+        let agentNote = path == ["", "v1", "agent", "notes"]
+        guard regional || put || immediate || agentNote else { return .error(404, "unknown_endpoint") }
         let method = regional ? "GET" : (put ? "PUT" : "POST")
         guard request.method == method else { return LocalHTTPResponse(status: 405, headers: ["Allow": method]) }
 
@@ -91,6 +101,7 @@ final class LocalMurmurServer: ObservableObject {
             } catch { return .error(503, "storage_unavailable") }
         }
 
+        if agentNote { return receiveAgentNote(request) }
         let auth = request.authorization?.split(separator: " ", maxSplits: 1)
         guard let token, let auth, auth.count == 2, auth[0].lowercased() == "bearer", auth[1] == token else {
             var response = LocalHTTPResponse.error(401, "invalid_token")
@@ -112,14 +123,56 @@ final class LocalMurmurServer: ObservableObject {
             expires = date
         }
         if immediate {
-            let result = trigger(event.id, request.body, expires?.timeIntervalSince1970)
-            if result == .unavailable { return .error(503, "playback_unavailable") }
-            return .json(200, ["id": event.id, "status": result.rawValue])
+            guard let receipt = play(id: event.id, body: request.body, expires: expires) else {
+                return .error(503, "playback_unavailable")
+            }
+            return .json(200, encoding: receipt)
         }
         guard path[3].removingPercentEncoding == event.id else { return .error(422, "id_mismatch") }
         do {
             let created = try await events.put(id: event.id, event: request.body, expires: expires)
             return .json(created ? 201 : 200, ["id": event.id])
         } catch { return .error(503, "storage_unavailable") }
+    }
+
+    private func play(id: String, body: Data, expires: Date?) -> PlaybackReceipt? {
+        switch trigger(id, body, expires?.timeIntervalSince1970) {
+        case .started: PlaybackReceipt(id: id, status: .started)
+        case .alreadyPlayed: PlaybackReceipt(id: id, status: .alreadyPlayed)
+        case .unavailable: nil
+        }
+    }
+
+    private func receiveAgentNote(_ request: LocalHTTPRequest) -> LocalHTTPResponse {
+        let authorization = request.authorization?.split(separator: " ", maxSplits: 1)
+        guard let authorization, authorization.count == 2, authorization[0].lowercased() == "avesd-agent",
+              let id = UUID(uuidString: String(authorization[1])),
+              let credential = try? agents.credential(for: id),
+              let plain = try? credential.open(request.body, as: .note) else {
+            return .agentError(.invalidCredential)
+        }
+        guard agents.enabled else { return .agentError(.paused) }
+        guard allowsTrigger() else { return .agentError(.triggerDisabled) }
+        let now = Date.now
+        guard let delivery = try? JSONDecoder().decode(AgentDelivery.self, from: plain), delivery.note.isValid else {
+            return .agentError(.invalidNote)
+        }
+        guard delivery.sent <= now else { return .agentError(.invalidTime) }
+        guard now < delivery.deadline else { return .agentError(.expired) }
+        struct NoteEvent: Encodable {
+            let id: String
+            let kind = "note"
+            let occurred_at: String
+            let data: AgentNote
+        }
+        let event = NoteEvent(id: delivery.playbackID(connection: id), occurred_at: delivery.sent.ISO8601Format(), data: delivery.note)
+        guard let body = try? JSONEncoder().encode(event),
+              let receipt = play(id: event.id, body: body, expires: delivery.deadline) else {
+            return .agentError(.playbackUnavailable)
+        }
+        do {
+            let sealed = try credential.seal(JSONEncoder().encode(receipt), as: .receipt)
+            return .json(200, encoding: AgentReceiptResponse(receipt: sealed))
+        } catch { return .agentError(.deliveryUnknown) }
     }
 }

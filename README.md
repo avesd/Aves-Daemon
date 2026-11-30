@@ -3,6 +3,7 @@
 A quiet, playful desktop tool. The macOS prototype shows aircraft flyovers, changes in the weather, sunrises, bridge lifts, turning tides, and last trains at the screen edge and keeps keyboard focus in the active app.
 
 On macOS, scripts can also prepare events or display a personal note through the optional [local Murmur server](apps/macos/README.md#local-server).
+Local MCP clients can [connect to Aves Daemon](apps/macos/README.md#agent-connections) to display a note with the user's permission.
 
 Read the [design principles](docs/design.md) when designing or reviewing a screen-edge event.
 

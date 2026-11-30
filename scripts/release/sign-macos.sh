@@ -3,6 +3,7 @@ set -euo pipefail
 app="apps/macos/$(make -s -C apps/macos app-path CHANNEL=release)"
 case "${MACOS_SIGNING_MODE:-developer-id}" in
     ad-hoc)
+        codesign --force --sign - "$app/Contents/Helpers/avesd-mcp"
         codesign --force --sign - "$app"
         codesign --verify --deep --strict "$app"
         exit 0
@@ -47,6 +48,7 @@ sign=(codesign --force --options runtime --timestamp --keychain "$keychain" --si
 "${sign[@]}" "$helpers/Updater.app"
 "${sign[@]}" "$framework"
 "${sign[@]}" "$app/Contents/Frameworks/libavesd_ffi.dylib"
+"${sign[@]}" "$app/Contents/Helpers/avesd-mcp"
 "${sign[@]}" "$app"
 codesign --verify --deep --strict "$app"
 
