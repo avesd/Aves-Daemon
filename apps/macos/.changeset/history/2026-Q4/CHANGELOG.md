@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.2.0
+
+- Use the macOS app language for menus, settings, event overlays and VoiceOver descriptions. The app supports English, Simplified Chinese and Latin American Spanish.
+  Change intent: `change-17da0efc-9c5b-4c89-a009-4b0d6aa27d14` (minor).
+
+- Regional polls wait for a fresh device location when one is due while other sources continue. Local playback skips expired events, including immediate triggers that expire while the previous event fades. An event enters playback history only when it appears, so a request replaced before display can be retried.
+  Change intent: `change-1acccca4-9fb5-4d9b-a631-e5986e413376` (patch).
+
+- The Release app offers anonymous usage statistics for launches and overlay playback. Sharing is off by default. Set `DO_NOT_TRACK=1` to disable it for a launch.
+  Change intent: `change-256315e0-d26b-4e60-a434-acc2110ae6fe` (minor).
+
+- Play new illustrations for snowfall, clearing skies, rising wind and turning tides. Last trains use artwork specific to the rail network when the event supplies a supported region.
+  Change intent: `change-51c3c964-ed10-47db-8004-95be1427a3fc` (minor).
+
+- Use less memory while waiting for the first event after launch. Create the detail link window when a link first appears. Polling saves playback history only when it changes.
+  Change intent: `change-8521581d-6034-4211-95b2-6fbec753f185` (patch).
+
+- Run Release, Local and Test side by side with separate settings, playback histories and local-server tokens. Update scripts using port 47831 to the address in Settings → Data sources → Local server for the intended channel. Use 28373 for Release, 28375 for Local or 28378 for Test.
+  Change intent: `change-88539cfe-d090-488b-8764-232c21d2ed1e` (minor).
+
+- Update PostHog to 4.1.3 for the Release app’s optional anonymous usage statistics.
+  Change intent: `change-9814b0da-dcee-43ff-8742-6bb51a5df5e8` (patch).
+
+- The Apple Silicon release download uses the stable filename `Aves-Daemon-macos.zip`. Update download scripts that construct the old versioned filename.
+  Change intent: `change-988e9a21-a8a3-4a34-9be6-f06373b595a7` (patch).
+
+- Expand an event to see details such as aircraft speed, daylight duration or the next predicted tide. Open the available weather, map or source link with a click or the event's VoiceOver action.
+  Change intent: `change-a87150e5-012c-43a3-abbc-5184b8313aa6` (minor).
+
+- The sample formerly under Display now lives in the Previews gallery in Aves Daemon Local. Choose an illustration, replay the same animation after reopening the app, or export it as a GIF.
+  Change intent: `change-b755e377-0c9d-44e7-987d-a1da27174eae` (minor).
+
+- Show the available rain intensity when only one reading arrives. The sunrise detail and VoiceOver now describe a change of less than a minute as within a minute of yesterday's sunrise.
+  Change intent: `change-e33ce4f4-4b8d-4022-b7ad-37b6d80dcbda` (patch).
+
 ## 0.1.0
 
 - Show each flight callsign once in its summary.
