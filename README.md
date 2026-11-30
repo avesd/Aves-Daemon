@@ -10,6 +10,10 @@ Read the [design principles](docs/design.md) when designing or reviewing a scree
 
 [macOS](apps/macos/README.md), [Windows](apps/windows/README.md) and [Linux](apps/linux/README.md) own their native windows and input. The [Rust core](crates/avesd-core/) owns playback and drawing, [avesd-events](crates/avesd-events/) defines the event model, and the [C ABI](crates/avesd-ffi/include/avesd.h) connects Swift to the core.
 
+On macOS, the [app delegate](apps/macos/Sources/AvesdOverlay/OverlayApp.swift) connects the menu, settings and event sources. The [overlay presenter](apps/macos/Sources/AvesdOverlay/Overlay/OverlayPresenter.swift) places the panel, advances its frames and loads airline marks.
+
+[EventPolling](apps/macos/Sources/AvesdOverlay/Polling/EventPolling.swift) reads enabled sources concurrently and chooses which event to present. [MurmurHTTPClient](apps/macos/Sources/AvesdOverlay/Polling/MurmurHTTPClient.swift) handles regional and fixed HTTP feeds. The built-in queue reads [LocalEventStore](apps/macos/Sources/AvesdOverlay/LocalServer/LocalEventStore.swift) directly. Both polling and immediate triggers record an event in [PlaybackHistory](apps/macos/Sources/AvesdOverlay/Polling/PlaybackHistory.swift) when the [overlay session](apps/macos/Sources/AvesdOverlay/Overlay/OverlaySession.swift) confirms it appeared.
+
 ## Event data and playback
 
 Each event's [effects](crates/avesd-core/src/overlay/effects/) register their illustrations beside the drawing code. Live playback chooses an eligible illustration once using the [seeded random engine](crates/avesd-core/src/random.rs). Each new illustration in a registered sample appears in the Local macOS [Previews page](apps/macos/README.md#playback-previews) after its label is translated.

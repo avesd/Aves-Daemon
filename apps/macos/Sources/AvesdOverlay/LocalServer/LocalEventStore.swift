@@ -2,12 +2,6 @@ import Foundation
 import SQLite3
 
 actor LocalEventStore {
-    struct Candidate {
-        let id: String
-        let expires: TimeInterval
-        let data: Data
-    }
-
     private let url: URL
     private var database: EventDatabase?
 
@@ -28,7 +22,7 @@ actor LocalEventStore {
         try connection().candidate(excluding: played, now: now)
     }
 
-    func nextCandidate(excluding played: Set<String>, now: Date) throws -> Candidate? {
+    func nextCandidate(excluding played: Set<String>, now: Date) throws -> EventCandidate? {
         try connection().nextCandidate(excluding: played, now: now)
     }
 }
@@ -100,7 +94,7 @@ private final class EventDatabase {
         return created
     }
 
-    func nextCandidate(excluding played: Set<String>, now: Date) throws -> LocalEventStore.Candidate? {
+    func nextCandidate(excluding played: Set<String>, now: Date) throws -> EventCandidate? {
         try removeExpired(at: now)
         return try statement("SELECT id, expires, event FROM events ORDER BY rowid DESC") { query in
             while true {
@@ -113,7 +107,7 @@ private final class EventDatabase {
                     let expires = sqlite3_column_double(query, 1)
                     guard let bytes = sqlite3_column_blob(query, 2) else { throw StoreError.database }
                     let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(query, 2)))
-                    return LocalEventStore.Candidate(id: id, expires: expires, data: data)
+                    return EventCandidate(id: id, data: data, expires: expires)
                 case SQLITE_DONE: return nil
                 default: throw StoreError.database
                 }

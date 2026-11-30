@@ -112,6 +112,37 @@ private actor Feeds {
 }
 
 @MainActor
+@Test func sharedOccurrenceIsRememberedOnlyByTheSourcesThatOfferedIt() async throws {
+    await withDefaults { defaults in
+        let sources = ["first.test", "second.test", "other.test"].map { (host: String) in
+            MurmurSource(name: host, address: "https://\(host)/event", mode: .fixed)
+        }
+        let feeds = Feeds()
+        let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        let poller = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+            let (_, response) = try await feeds.fetch(request)
+            let id = request.url?.host == "other.test" ? "other" : "shared"
+            return (Data(#"{"id":"\#(id)"}"#.utf8), response)
+        }
+        var shown: [Data] = []
+        for _ in 0..<2 {
+            let didPlay = await poller.poll(sources: { sources }, cell: { nil }) { data, _, resolve in
+                shown.append(data)
+                resolve(.shown)
+                return true
+            }
+            #expect(didPlay)
+        }
+
+        #expect(shown == [Data(#"{"id":"shared"}"#.utf8), Data(#"{"id":"other"}"#.utf8)])
+        let calls = await feeds.calls
+        #expect(calls.last { $0.host == "first.test" }?.played == ["shared"])
+        #expect(calls.last { $0.host == "second.test" }?.played == ["shared"])
+        #expect(calls.last { $0.host == "other.test" }?.played == [])
+    }
+}
+
+@MainActor
 @Test func supersededPollCanBeTriggeredAgainAndOnlyShownEventsSurviveRestart() async throws {
     try await withDefaults { defaults in
         func note(_ id: String) -> Data {
