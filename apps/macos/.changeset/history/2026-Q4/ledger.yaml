@@ -48,3 +48,13 @@
     change-a87150e5-012c-43a3-abbc-5184b8313aa6: c86242b62a9b964e7538ad39361d47c1bdbb134544b0fd29f615d52721826901
     change-b755e377-0c9d-44e7-987d-a1da27174eae: e8ce2802b0ffe8188d8457caead3c6f680e251d38908efa0942e8518d684a5b6
     change-e33ce4f4-4b8d-4022-b7ad-37b6d80dcbda: 8d90beec1c081d43cbf863c64d6afe2cefbd9897d4efa7fb93efbd8523540c13
+0.3.0:
+  kind: deployment
+  previousVersion: 0.2.0
+  bump: minor
+  intents:
+    - change-3ce6dc7d-b3d4-4f2c-9e51-ac637dbfce1e
+    - change-e53e417d-b565-47c3-866b-d28962e1e4df
+  digests:
+    change-3ce6dc7d-b3d4-4f2c-9e51-ac637dbfce1e: 6fd6326f3fa899a3555c30b498ed59d6a64f2952f818f7fffb885cda1dbb41a9
+    change-e53e417d-b565-47c3-866b-d28962e1e4df: 61927400040058610b31cb981b1e2c9d90d663b9a30ee89af6e2a9ae605af418

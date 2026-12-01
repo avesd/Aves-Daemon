@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Reorganize source polling and playback history on macOS while preserving source rotation and suppressing repeat events across launches. Polled events, immediate local triggers and Local previews now share the presenter that places and animates the screen-edge panel.
+  Change intent: `change-3ce6dc7d-b3d4-4f2c-9e51-ac637dbfce1e` (patch).
+
+- Connect local MCP clients in Settings to show personal notes. Each connection has its own registration name. You can add a connection while agent notes are paused and revoke it at any time. If a receipt is lost, the helper retries the same note once and reports whether delivery could be confirmed.
+
+  Existing client entries continue to work. When replacing an entry, use the registration name shown in Settings.
+  Change intent: `change-e53e417d-b565-47c3-866b-d28962e1e4df` (minor).
+
 ## 0.2.0
 
 - Use the macOS app language for menus, settings, event overlays and VoiceOver descriptions. The app supports English, Simplified Chinese and Latin American Spanish.
