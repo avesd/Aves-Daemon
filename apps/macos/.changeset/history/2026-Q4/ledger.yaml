@@ -58,3 +58,11 @@
   digests:
     change-3ce6dc7d-b3d4-4f2c-9e51-ac637dbfce1e: 6fd6326f3fa899a3555c30b498ed59d6a64f2952f818f7fffb885cda1dbb41a9
     change-e53e417d-b565-47c3-866b-d28962e1e4df: 61927400040058610b31cb981b1e2c9d90d663b9a30ee89af6e2a9ae605af418
+0.3.1:
+  kind: deployment
+  previousVersion: 0.3.0
+  bump: patch
+  intents:
+    - change-40d1c007-77a1-4ed2-a1ac-7744f016bc37
+  digests:
+    change-40d1c007-77a1-4ed2-a1ac-7744f016bc37: a329d0209d7a2f8478b952cf069091290949efcc6c5ccf18c96a31eb00244dd8

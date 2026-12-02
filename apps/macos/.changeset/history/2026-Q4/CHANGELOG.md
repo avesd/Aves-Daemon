@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Refactor localized event details, train artwork and local playback requests while preserving immediate trigger receipts and playback history.
+  Change intent: `change-40d1c007-77a1-4ed2-a1ac-7744f016bc37` (patch).
+
 ## 0.3.0
 
 - Reorganize source polling and playback history on macOS while preserving source rotation and suppressing repeat events across launches. Polled events, immediate local triggers and Local previews now share the presenter that places and animates the screen-edge panel.
