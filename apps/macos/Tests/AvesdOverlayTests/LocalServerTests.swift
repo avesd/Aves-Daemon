@@ -51,11 +51,8 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         let overlay = OverlaySession(now: { playbackDate })
         var key = "first"
         var presentations: [OverlaySession.Presentation] = []
-        @MainActor func show(_ data: Data, expires: TimeInterval?, resolve: @escaping (OverlaySession.Presentation) -> Void) -> Bool {
-            overlay.play(.event(data), reduced: reduced, duration: 3, expires: expires) { result in
-                presentations.append(result)
-                resolve(result)
-            }
+        @MainActor func show(_ data: Data, expires: TimeInterval?) -> PreparedPlayback? {
+            overlay.prepare(.event(data), reduced: reduced, duration: 3, expires: expires)?.observing { presentations.append($0) }
         }
         let agents = AgentAccess(defaults: defaults, directory: directory.appending(path: "agents"))
         let server = LocalMurmurServer(port: 0, events: events, agents: agents, credential: { reset in
@@ -67,7 +64,7 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         #expect(!prefs.localServerEnabled && !prefs.allowsTriggers)
         let base = try await start(server)
         let polling = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
-        handleTrigger = { polling.trigger(id: $0, data: $1, expires: $2, play: show) }
+        handleTrigger = { polling.trigger(id: $0, data: $1, expires: $2, prepare: show) }
         #expect(prefs.sources.map(\.mode) == [.regional, .local])
         let feed = "/v1/regions/862e6140fffffff/event"
         let note = Data(#"{"id":"build/+42","kind":"note","occurred_at":"2026-01-01T12:00:00Z","data":{"summary":"Build ready","detail":"42 checks passed."}}"#.utf8)
@@ -87,9 +84,9 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         #expect(presentations.isEmpty)
 
         let source = try #require(prefs.sources.first { $0.mode == .local })
-        let played = await polling.poll(sources: { [source] }, cell: { nil }, play: show)
+        let played = await polling.poll(sources: { [source] }, cell: { nil }, prepare: show)
         #expect(played && presentations == [.shown])
-        _ = await polling.poll(sources: { [source] }, cell: { nil }, play: show)
+        _ = await polling.poll(sources: { [source] }, cell: { nil }, prepare: show)
         #expect(polling.status[source.id] == SettingsText.pollEmpty.string)
         #expect(overlay.content?.headline == "Build ready")
         let rows = try #require(overlay.content?.rows)
@@ -121,7 +118,7 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
 
         server.stop()
         let replay = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
-            .trigger(id: "finish", data: urgent, expires: nil, play: show)
+            .trigger(id: "finish", data: urgent, expires: nil, prepare: show)
         #expect(replay == .alreadyPlayed && presentations == [.shown, .shown, .expired])
         let reopened = DaemonPreferences(defaults: defaults)
         #expect(reopened.sources.map(\.mode) == [.local, .regional])
@@ -208,10 +205,10 @@ private func start(_ listener: LoopbackHTTPListener) async throws -> UInt16 {
                                        agents: agents, credential: { _ in "script-key" }, allowsTrigger: { prefs.allowsTriggers },
                                        trigger: { id, body, expires in
             guard let polling else { return .unavailable }
-            return polling.trigger(id: id, data: body, expires: expires) { data, deadline, resolve in
-                let accepted = overlay.play(.event(data), reduced: true, duration: 3, expires: deadline, resolve: resolve)
-                if accepted, let headline = overlay.content?.headline { headlines.append(headline) }
-                return accepted
+            return polling.trigger(id: id, data: body, expires: expires) { data, deadline in
+                overlay.prepare(.event(data), reduced: true, duration: 3, expires: deadline)?.observing { result in
+                    if result == .shown, let headline = overlay.content?.headline { headlines.append(headline) }
+                }
             }
         }, onReady: {})
         defer { server.stop() }

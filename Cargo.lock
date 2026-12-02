@@ -13,6 +13,7 @@ name = "avesd-core"
 version = "0.1.0"
 dependencies = [
  "avesd-events",
+ "chrono",
  "chrono-tz",
  "h3o",
  "serde",

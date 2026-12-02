@@ -15,7 +15,7 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
     #if AVESD_LOCAL_PREVIEWS
     private lazy var navigation = SettingsNavigation(defaults: environment.preferences) { [presenter] selection, resolve in
         guard let entry = selection.entry else { return }
-        presenter.play(.preview(entry), duration: selection.holdSeconds, seed: selection.seed, resolve: resolve)
+        presenter.prepare(.preview(entry), duration: selection.holdSeconds, seed: selection.seed)?.start(resolve)
     }
     #else
     private let navigation = SettingsNavigation()
@@ -27,8 +27,8 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         credential: LocalServerToken(service: environment.localTokenService).value(reset:),
         allowsTrigger: { [preferences] in preferences.allowsTriggers },
         trigger: { [eventPolling, presenter] id, event, expires in
-            eventPolling.trigger(id: id, data: event, expires: expires) { data, deadline, resolve in
-                presenter.play(.event(data, source: .localTrigger), expires: deadline, resolve: resolve)
+            eventPolling.trigger(id: id, data: event, expires: expires) { data, deadline in
+                presenter.prepare(.event(data, source: .localTrigger), expires: deadline)
             }
         },
         onReady: { [preferences] in preferences.addLocalSourceIfNeeded() }
@@ -111,8 +111,8 @@ final class OverlayApp: NSObject, NSApplicationDelegate {
         polling = Task { [preferences, region, localServer, eventPolling, presenter] in
             await eventPolling.run(preferences: preferences, region: region, sources: {
                 preferences.sources.filter { $0.mode != .local || localServer.state.isRunning }
-            }) { data, expires, resolve in
-                presenter.play(.event(data), expires: expires, resolve: resolve)
+            }) { data, expires in
+                presenter.prepare(.event(data), expires: expires)
             }
         }
     }

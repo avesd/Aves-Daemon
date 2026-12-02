@@ -59,7 +59,7 @@ static GALLERY: LazyLock<Gallery> = LazyLock::new(|| {
     let mut menu = Vec::new();
     for &(sample, data) in SAMPLES {
         let event = decode_event(data).expect(sample);
-        let choices = variant_keys(&event.payload);
+        let choices = variant_keys(&event);
         let mut add = |variant: Option<&'static str>, label: Option<&str>| {
             menu.push(json!({ "sample": sample, "style": label, "variant": variant }));
             entries.push(Entry { data, variant });
@@ -92,7 +92,7 @@ pub extern "C" fn avesd_local_preview_resolve(index: usize, seed: u64) -> usize 
         return index;
     }
     let event = decode_event(entry.data).expect("registered preview sample");
-    let selected = selected_variant_key(&event.payload, seed);
+    let selected = selected_variant_key(&event, seed);
     GALLERY
         .entries
         .iter()

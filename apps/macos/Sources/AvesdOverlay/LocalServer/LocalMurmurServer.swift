@@ -71,68 +71,50 @@ final class LocalMurmurServer: ObservableObject {
 
     func resetToken() throws { token = try credential(true) }
 
-    private struct Envelope: Decodable {
-        let id: String
-        let expires_at: String?
+    private func handle(_ request: LocalHTTPRequest) async -> LocalHTTPResponse {
+        guard let endpoint = LocalEndpoint(path: request.url.percentEncodedPath) else { return .error(404, "unknown_endpoint") }
+        guard request.method == endpoint.method else { return LocalHTTPResponse(status: 405, headers: ["Allow": endpoint.method]) }
+        switch endpoint {
+        case .regional(let cell): return await regionalEvent(cell: cell, url: request.url)
+        case .script(let action): return await handleScript(action, request: request)
+        case .agentNote: return receiveAgentNote(request)
+        }
     }
 
-    private func handle(_ request: LocalHTTPRequest) async -> LocalHTTPResponse {
-        let path = request.url.percentEncodedPath.components(separatedBy: "/")
-        let regional = path.count == 5 && path[0...2] == ["", "v1", "regions"] && path[4] == "event"
-        let put = path.count == 4 && path[0...2] == ["", "v1", "events"] && !path[3].isEmpty
-        let immediate = path == ["", "v1", "trigger"]
-        let agentNote = path == ["", "v1", "agent", "notes"]
-        guard regional || put || immediate || agentNote else { return .error(404, "unknown_endpoint") }
-        let method = regional ? "GET" : (put ? "PUT" : "POST")
-        guard request.method == method else { return LocalHTTPResponse(status: 405, headers: ["Allow": method]) }
+    private func regionalEvent(cell rawCell: String, url: URLComponents) async -> LocalHTTPResponse {
+        guard let cell = UInt64(rawCell, radix: 16), String(cell, radix: 16) == rawCell,
+              avesd_region_is_valid(cell) else { return .error(400, "invalid_region") }
+        guard let played = PlayedQuery.ids(in: url) else { return .error(400, "invalid_playback_history") }
+        do {
+            if let data = try await events.candidate(excluding: played) { return LocalHTTPResponse(status: 200, body: data) }
+            return LocalHTTPResponse(status: 204)
+        } catch { return .error(503, "storage_unavailable") }
+    }
 
-        if regional {
-            guard let cell = UInt64(path[3], radix: 16), String(cell, radix: 16) == path[3],
-                  avesd_region_is_valid(cell) else { return .error(400, "invalid_region") }
-            var query = request.url
-            query.percentEncodedQuery = query.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
-            let played = (query.queryItems ?? []).filter { $0.name == "played" }.map { $0.value ?? "" }
-            guard played.count <= 64, played.allSatisfy({ $0.utf8.count <= 256 }) else {
-                return .error(400, "invalid_playback_history")
-            }
-            do {
-                if let data = try await events.candidate(excluding: played) { return LocalHTTPResponse(status: 200, body: data) }
-                return LocalHTTPResponse(status: 204)
-            } catch { return .error(503, "storage_unavailable") }
-        }
-
-        if agentNote { return receiveAgentNote(request) }
+    private func handleScript(_ action: LocalEndpoint.ScriptAction, request: LocalHTTPRequest) async -> LocalHTTPResponse {
         let auth = request.authorization?.split(separator: " ", maxSplits: 1)
         guard let token, let auth, auth.count == 2, auth[0].lowercased() == "bearer", auth[1] == token else {
             var response = LocalHTTPResponse.error(401, "invalid_token")
             response.headers["WWW-Authenticate"] = "Bearer"
             return response
         }
-        if immediate && !allowsTrigger() { return .error(403, "trigger_disabled") }
-        guard let event = try? JSONDecoder().decode(Envelope.self, from: request.body),
-              !event.id.isEmpty, event.id.utf8.count <= 256,
-              request.body.withUnsafeBytes({ avesd_event_is_playable($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }) else {
-            return .error(422, "invalid_event")
-        }
-        var expires: Date?
-        if let timestamp = event.expires_at {
-            let date = (try? Date(timestamp, strategy: .iso8601)) ??
-                (try? Date(timestamp, strategy: .iso8601.time(includingFractionalSeconds: true)))
-            guard let date else { return .error(422, "invalid_expiry") }
-            guard date > .now else { return .error(422, "event_expired") }
-            expires = date
-        }
-        if immediate {
-            guard let receipt = play(id: event.id, body: request.body, expires: expires) else {
+        if action == .trigger && !allowsTrigger() { return .error(403, "trigger_disabled") }
+        let event: ScriptEvent
+        do { event = try ScriptEvent(body: request.body) }
+        catch { return .error(422, error.rawValue) }
+        switch action {
+        case .trigger:
+            guard let receipt = play(id: event.id, body: request.body, expires: event.expires) else {
                 return .error(503, "playback_unavailable")
             }
             return .json(200, encoding: receipt)
+        case .prepare(let encodedID):
+            guard encodedID.removingPercentEncoding == event.id else { return .error(422, "id_mismatch") }
+            do {
+                let created = try await events.put(id: event.id, event: request.body, expires: event.expires)
+                return .json(created ? 201 : 200, ["id": event.id])
+            } catch { return .error(503, "storage_unavailable") }
         }
-        guard path[3].removingPercentEncoding == event.id else { return .error(422, "id_mismatch") }
-        do {
-            let created = try await events.put(id: event.id, event: request.body, expires: expires)
-            return .json(created ? 201 : 200, ["id": event.id])
-        } catch { return .error(503, "storage_unavailable") }
     }
 
     private func play(id: String, body: Data, expires: Date?) -> PlaybackReceipt? {
@@ -174,5 +156,65 @@ final class LocalMurmurServer: ObservableObject {
             let sealed = try credential.seal(JSONEncoder().encode(receipt), as: .receipt)
             return .json(200, encoding: AgentReceiptResponse(receipt: sealed))
         } catch { return .agentError(.deliveryUnknown) }
+    }
+}
+
+private enum LocalEndpoint {
+    enum ScriptAction: Equatable { case prepare(encodedID: String), trigger }
+
+    case regional(cell: String), script(ScriptAction), agentNote
+
+    init?(path: String) {
+        let parts = path.components(separatedBy: "/")
+        if parts.count == 5 && parts.prefix(3) == ["", "v1", "regions"] && parts[4] == "event" {
+            self = .regional(cell: parts[3])
+        } else if parts.count == 4 && parts.prefix(3) == ["", "v1", "events"] && !parts[3].isEmpty {
+            self = .script(.prepare(encodedID: parts[3]))
+        } else if parts == ["", "v1", "trigger"] {
+            self = .script(.trigger)
+        } else if parts == ["", "v1", "agent", "notes"] {
+            self = .agentNote
+        } else {
+            return nil
+        }
+    }
+
+    var method: String {
+        switch self {
+        case .regional: "GET"
+        case .script(.prepare): "PUT"
+        case .script(.trigger), .agentNote: "POST"
+        }
+    }
+}
+
+private struct ScriptEvent {
+    enum Invalid: String, Error {
+        case event = "invalid_event", expiry = "invalid_expiry", expired = "event_expired"
+    }
+
+    let id: String
+    let expires: Date?
+
+    init(body: Data) throws(Invalid) {
+        struct Envelope: Decodable {
+            let id: String
+            let expires_at: String?
+        }
+        guard let event = try? JSONDecoder().decode(Envelope.self, from: body),
+              !event.id.isEmpty, event.id.utf8.count <= PlayedQuery.maximumIDBytes,
+              body.withUnsafeBytes({ avesd_event_is_playable($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }) else {
+            throw .event
+        }
+        id = event.id
+        if let timestamp = event.expires_at {
+            let date = (try? Date(timestamp, strategy: .iso8601)) ??
+                (try? Date(timestamp, strategy: .iso8601.time(includingFractionalSeconds: true)))
+            guard let date else { throw .expiry }
+            guard date > .now else { throw .expired }
+            expires = date
+        } else {
+            expires = nil
+        }
     }
 }

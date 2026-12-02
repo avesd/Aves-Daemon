@@ -3,7 +3,7 @@ use crate::overlay::frame::{Canvas, Ink::*, eased};
 use crate::{overlay::effects::Effect, random::Random};
 use std::f64::consts::{PI, TAU};
 
-pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|seed, _| {
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|seed| {
     Effect::Weather(WeatherEffect::Snowfall(Snowfall::new(&mut Random::new(
         seed,
     ))))

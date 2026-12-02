@@ -11,5 +11,6 @@ local-previews = []
 [dependencies]
 h3o = { version = "0.9", default-features = false }
 avesd-events = { path = "../avesd-events" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 chrono-tz = "0.10"
 serde = { version = "1", features = ["derive"] }

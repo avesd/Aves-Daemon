@@ -37,7 +37,7 @@ private final class RecordingHistoryDefaults: UserDefaults {
         (Data(), HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!)
     }
     @MainActor func emptyPoll() async -> Bool {
-        await polling.poll(sources: { [source] }, cell: { nil }) { _, _, _ in false }
+        await polling.poll(sources: { [source] }, cell: { nil }) { _, _ in nil }
     }
 
     #expect(await emptyPoll() == false)
@@ -49,7 +49,7 @@ private final class RecordingHistoryDefaults: UserDefaults {
     #expect(defaults.writes.isEmpty)
 
     for _ in 0..<2 {
-        #expect(polling.trigger(id: "keep", data: Data(), expires: nil) { _, _, _ in false } == .alreadyPlayed)
+        #expect(polling.trigger(id: "keep", data: Data(), expires: nil) { _, _ in nil } == .alreadyPlayed)
     }
     #expect(defaults.writes == ["playedEventsBySource"])
 }
@@ -94,10 +94,9 @@ private actor Feeds {
                                    fetch: { try await feeds.fetch($0) })
         var played: [Data] = []
         for _ in 0..<2 {
-            let didPlay = await polling.poll(sources: { sources }, cell: { nil }) { data, _, resolve in
+            let didPlay = await polling.poll(sources: { sources }, cell: { nil }) { data, _ in
                 played.append(data)
-                resolve(.shown)
-                return true
+                return PreparedPlayback { $0(.shown) }
             }
             #expect(didPlay)
         }
@@ -126,10 +125,9 @@ private actor Feeds {
         }
         var shown: [Data] = []
         for _ in 0..<2 {
-            let didPlay = await poller.poll(sources: { sources }, cell: { nil }) { data, _, resolve in
+            let didPlay = await poller.poll(sources: { sources }, cell: { nil }) { data, _ in
                 shown.append(data)
-                resolve(.shown)
-                return true
+                return PreparedPlayback { $0(.shown) }
             }
             #expect(didPlay)
         }
@@ -159,15 +157,14 @@ private actor Feeds {
         var now = ContinuousClock.now
         var shown: [String] = []
         var requests = 0
-        @MainActor func display(_ data: Data, expires: TimeInterval?, resolve: @escaping (OverlaySession.Presentation) -> Void) -> Bool {
+        @MainActor func display(_ data: Data, expires: TimeInterval?) -> PreparedPlayback? {
             requests += 1
-            return overlay.play(.event(data), reduced: false, duration: 5, at: now, expires: expires) { result in
+            return overlay.prepare(.event(data), reduced: false, duration: 5, at: now, expires: expires)?.observing { result in
                 if result == .shown, let content = overlay.content { shown.append(content.headline) }
-                resolve(result)
             }
         }
         @MainActor func trigger(_ id: String) -> EventPolling.TriggerResult {
-            polling.trigger(id: id, data: note(id), expires: nil, play: display)
+            polling.trigger(id: id, data: note(id), expires: nil, prepare: display)
         }
 
         try #require(trigger("A") == .started)
@@ -176,8 +173,8 @@ private actor Feeds {
         let (queued, signal) = AsyncStream<Void>.makeStream()
         let round = Task {
             defer { signal.finish() }
-            return await polling.poll(sources: { [.local] }, cell: { nil }) { data, expires, resolve in
-                let accepted = display(data, expires: expires, resolve: resolve)
+            return await polling.poll(sources: { [.local] }, cell: { nil }) { data, expires in
+                let accepted = display(data, expires: expires)
                 signal.yield(())
                 return accepted
             }
@@ -194,11 +191,21 @@ private actor Feeds {
         #expect(polling.status[MurmurSource.local.id] == SettingsText.pollReceived.string)
 
         let restarted = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
-        #expect(restarted.trigger(id: "C", data: note("C"), expires: nil, play: display) == .alreadyPlayed)
-        #expect(restarted.trigger(id: "B", data: b, expires: nil) { _, _, _ in false } == .unavailable)
+        #expect(restarted.trigger(id: "C", data: note("C"), expires: nil, prepare: display) == .alreadyPlayed)
+        #expect(restarted.trigger(id: "B", data: b, expires: nil) { _, _ in nil } == .unavailable)
         #expect(trigger("B") == .started)
         #expect(shown == ["A", "C", "B"])
         #expect(trigger("B") == .alreadyPlayed)
+
+        _ = try await events.put(id: "D", event: note("D"), expires: nil)
+        let interrupted = await polling.poll(sources: { [.local] }, cell: { nil }) { _, _ in
+            #expect(trigger("E") == .started)
+            return PreparedPlayback { resolve in
+                Issue.record("A prepared poll started after a trigger interrupted its round")
+                resolve(.shown)
+            }
+        }
+        #expect(!interrupted)
     }
 }
 
@@ -216,18 +223,17 @@ private actor Feeds {
 
         var played: [Data] = []
         for _ in 0..<notes.count {
-            let displayed = await polling.poll(sources: { [.local] }, cell: { nil }) { data, _, resolve in
+            let displayed = await polling.poll(sources: { [.local] }, cell: { nil }) { data, _ in
                 played.append(data)
-                resolve(.shown)
-                return true
+                return PreparedPlayback { $0(.shown) }
             }
             #expect(displayed)
         }
         #expect(played == Array(notes.reversed()))
         #expect(try await events.candidate(excluding: []) == notes.last)
-        let repeated = await polling.poll(sources: { [.local] }, cell: { nil }) { _, _, _ in
+        let repeated = await polling.poll(sources: { [.local] }, cell: { nil }) { _, _ in
             Issue.record("A played note re-entered the queue")
-            return false
+            return nil
         }
         #expect(!repeated)
     }
@@ -262,10 +268,9 @@ func localCandidateExpiringDuringTheRoundLeavesAnotherSourceEligible(explicitExp
             return (other, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         var played: [Data] = []
-        let displayed = await polling.poll(sources: { [.local, fixed] }, cell: { nil }, now: { clock.date }) { data, _, resolve in
+        let displayed = await polling.poll(sources: { [.local, fixed] }, cell: { nil }, now: { clock.date }) { data, _ in
             played.append(data)
-            resolve(.shown)
-            return true
+            return PreparedPlayback { $0(.shown) }
         }
         #expect(displayed && played == [other])
         #expect(defaults.dictionary(forKey: "recentlyPlayedEvents")?["local"] == nil)
@@ -300,10 +305,9 @@ func dueRegionalPollWaitsForRefresh(result: RefreshResult) async throws {
                 if result == .cancelled { withUnsafeCurrentTask { $0?.cancel() } }
                 cell = result == .failed ? nil : fresh.cell
                 return cell
-            }) { data, _, resolve in
+            }) { data, _ in
                 #expect(String(decoding: data, as: UTF8.self).contains(expectsRegional ? "regional.test" : "fixed.test"))
-                resolve(.shown)
-                return true
+                return PreparedPlayback { $0(.shown) }
             }
         }
         #expect(await round.value == (result != .cancelled))
@@ -344,10 +348,9 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
         var shown: [String] = []
         let round = Task {
             defer { signal.finish() }
-            return await polling.poll(sources: { [.local, fixed] }, cell: { nil }, now: { clock.date }) { data, expires, resolve in
-                let accepted = overlay.play(.event(data), reduced: false, duration: 5, at: time, expires: expires) { result in
+            return await polling.poll(sources: { [.local, fixed] }, cell: { nil }, now: { clock.date }) { data, expires in
+                let accepted = overlay.prepare(.event(data), reduced: false, duration: 5, at: time, expires: expires)?.observing { result in
                     if result == .shown, let content = overlay.content { shown.append(content.headline) }
-                    resolve(result)
                 }
                 if data == local { signal.yield(()) }
                 return accepted
@@ -394,9 +397,9 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
             let (_, response) = try await feeds.fetch(request)
             return (Data(#"{"id":"\#(omitted)"}"#.utf8), response)
         }
-        let played = await poller.poll(sources: { [source, saturated] }, cell: { nil }) { _, _, _ in
+        let played = await poller.poll(sources: { [source, saturated] }, cell: { nil }) { _, _ in
             Issue.record("An ID omitted from the request was replayed")
-            return false
+            return nil
         }
         #expect(!played)
 

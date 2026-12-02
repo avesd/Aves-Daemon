@@ -22,17 +22,19 @@ final class OverlayPresenter {
         self.logoCache = logoCache
     }
 
-    @discardableResult
-    func play(_ input: OverlaySession.Input, duration: Int? = nil, seed: UInt64 = .random(in: .min ... .max),
-              expires: TimeInterval? = nil, resolve: @escaping (OverlaySession.Presentation) -> Void = { _ in }) -> Bool {
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return false }
-        let accepted = state.play(input, reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-                                  duration: TimeInterval(duration ?? preferences.displaySeconds), seed: seed, expires: expires) { [weak self] result in
-            if result == .shown { self?.presentOverlay(input, on: screen) }
-            resolve(result)
+    func prepare(_ input: OverlaySession.Input, duration: Int? = nil, seed: UInt64 = .random(in: .min ... .max),
+                 expires: TimeInterval? = nil) -> PreparedPlayback? {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main,
+              let playback = state.prepare(input, reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+                                           duration: TimeInterval(duration ?? preferences.displaySeconds), seed: seed,
+                                           expires: expires) else { return nil }
+        return PreparedPlayback { [self] resolve in
+            playback.start { [weak self] result in
+                if result == .shown { self?.presentOverlay(input, on: screen) }
+                resolve(result)
+            }
+            startFrameUpdates()
         }
-        if accepted { startFrameUpdates() }
-        return accepted
     }
 
     func stop() {

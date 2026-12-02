@@ -1,5 +1,4 @@
 use super::{
-    content::Content,
     effects::{Effect, Layout, TextMask},
     frame::{Canvas, eased},
 };
@@ -69,21 +68,8 @@ pub struct Playback {
     sampled: Canvas,
 }
 impl Playback {
-    pub fn new(
-        event: &Event,
-        content: &Content<'_>,
-        seed: u64,
-        reduced: bool,
-        hold_ms: f64,
-        layout: Layout,
-    ) -> Self {
-        Self::with_effect(
-            Effect::new(&event.payload, seed, &content.timetable),
-            seed,
-            reduced,
-            hold_ms,
-            layout,
-        )
+    pub fn new(event: &Event, seed: u64, reduced: bool, hold_ms: f64, layout: Layout) -> Self {
+        Self::with_effect(Effect::new(event, seed), seed, reduced, hold_ms, layout)
     }
 
     pub fn with_effect(

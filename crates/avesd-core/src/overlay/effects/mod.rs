@@ -15,7 +15,7 @@ pub use variants::{named_effect, selected_variant_key, variant_keys};
 pub use weather::WeatherEffect;
 
 use super::frame::{Canvas, eased};
-use avesd_events::Payload;
+use avesd_events::Event;
 use rain::RainShower;
 
 const SUNRISE_CUES: [f64; 3] = [4.25, 4.50, 4.87];
@@ -41,8 +41,8 @@ pub struct Layout {
     pub anchor_x: f64,
 }
 impl Effect {
-    pub fn new(payload: &Payload, seed: u64, local_time: &str) -> Self {
-        variants::random(payload, seed, local_time)
+    pub fn new(event: &Event, seed: u64) -> Self {
+        variants::random(event, seed)
     }
     pub fn duration(&self) -> f64 {
         match self {

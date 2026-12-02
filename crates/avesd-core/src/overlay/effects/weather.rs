@@ -30,7 +30,7 @@ pub struct Illustration {
     scene: Box<dyn DockingScene>,
 }
 
-fn docking_scene<T: DockingScene + 'static>(seed: u64, _: &str) -> Effect {
+fn docking_scene<T: DockingScene + 'static>(seed: u64) -> Effect {
     let drawing = T::new(&mut Random::new(seed));
     Effect::Weather(WeatherEffect::Illustration(Illustration {
         scene: Box::new(drawing),

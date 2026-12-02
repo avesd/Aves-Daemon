@@ -4,7 +4,7 @@ import Foundation
 
 @MainActor
 final class EventPolling: ObservableObject {
-    typealias Play = (_ data: Data, _ expires: TimeInterval?, _ resolve: @escaping (OverlaySession.Presentation) -> Void) -> Bool
+    typealias Prepare = (_ data: Data, _ expires: TimeInterval?) -> PreparedPlayback?
     enum TriggerResult: String { case started, alreadyPlayed = "already_played", unavailable }
 
     private let localServerURL: URL
@@ -24,7 +24,7 @@ final class EventPolling: ObservableObject {
         history = PlaybackHistory(defaults: defaults)
     }
 
-    func run(preferences: DaemonPreferences, region: EventRegion, sources: () -> [MurmurSource], play: Play) async {
+    func run(preferences: DaemonPreferences, region: EventRegion, sources: () -> [MurmurSource], prepare: Prepare) async {
         let policy = preferences.polling
         var minutes = policy.base
         while !Task.isCancelled {
@@ -34,13 +34,13 @@ final class EventPolling: ObservableObject {
             catch { return }
             if preferences.usesRegion { region.refreshIfNeeded() }
             let played = await poll(sources: sources, cell: { region.availableCell },
-                                    cellAfterRefresh: { await region.cellAfterRefresh() }, play: play)
+                                    cellAfterRefresh: { await region.cellAfterRefresh() }, prepare: prepare)
             minutes = policy.nextInterval(after: minutes, played: played)
         }
     }
 
     func poll(sources: () -> [MurmurSource], cell: () -> String?, cellAfterRefresh: (() async -> String?)? = nil,
-              now: () -> Date = Date.init, play: Play) async -> Bool {
+              now: () -> Date = Date.init, prepare: Prepare) async -> Bool {
         let generation = triggerGeneration
         history.prune()
         let round = await readSources(sources(), cell: cell(), cellAfterRefresh: cellAfterRefresh, now: now)
@@ -69,26 +69,26 @@ final class EventPolling: ObservableObject {
         }
         history.saveIfNeeded()
 
+        func roundIsCurrent() -> Bool { !Task.isCancelled && generation == triggerGeneration }
         for (source, event) in candidates {
-            guard !Task.isCancelled, generation == triggerGeneration else { return false }
+            guard roundIsCurrent() else { return false }
             guard event.isCurrent(at: now()), let scopes = suppliers[event.id] else { continue }
-            let result: OverlaySession.Presentation? = await withCheckedContinuation { reply in
-                let accepted = requestPlayback(event, from: scopes, play: play) { result in
-                    if result == .shown {
-                        self.lastPlayedSource = source.id
-                        if self.status[source.id] != nil { self.status[source.id] = SettingsText.pollPlayed.string }
-                    }
-                    reply.resume(returning: result)
-                }
-                if !accepted { reply.resume(returning: nil) }
+            guard let playback = preparePlayback(event, from: scopes, using: prepare) else { continue }
+            let roundPlayback = playback.observing { result in
+                guard result == .shown else { return }
+                self.lastPlayedSource = source.id
+                if self.status[source.id] != nil { self.status[source.id] = SettingsText.pollPlayed.string }
             }
-            if result == .shown { return true }
-            if result == .superseded { return false }
+            switch await roundPlayback.startAndWait(if: roundIsCurrent) {
+            case .shown: return true
+            case nil, .superseded: return false
+            case .expired: continue
+            }
         }
         return false
     }
 
-    func trigger(id: String, data: Data, expires: TimeInterval?, play: Play) -> TriggerResult {
+    func trigger(id: String, data: Data, expires: TimeInterval?, prepare: Prepare) -> TriggerResult {
         history.prune()
         defer { history.saveIfNeeded() }
         let scope = PollDestination(id: MurmurSource.local.id, url: localServerURL, isLocal: true).historyScope
@@ -97,7 +97,8 @@ final class EventPolling: ObservableObject {
         case .pending: break
         case .unplayed:
             let event = EventCandidate(id: id, data: data, expires: expires)
-            guard requestPlayback(event, from: [scope], play: play) else { return .unavailable }
+            guard let playback = preparePlayback(event, from: [scope], using: prepare) else { return .unavailable }
+            playback.start { _ in }
         }
         triggerGeneration &+= 1
         return .started
@@ -160,14 +161,14 @@ final class EventPolling: ObservableObject {
         return Array(sources.suffix(from: last + 1) + sources.prefix(through: last))
     }
 
-    private func requestPlayback(_ event: EventCandidate, from scopes: Set<String>, play: Play,
-                                 resolve: @escaping (OverlaySession.Presentation) -> Void = { _ in }) -> Bool {
-        history.begin(event.id, from: scopes)
-        let accepted = play(event.data, event.expires) { [history] result in
-            history.finish(event.id, shown: result == .shown)
-            resolve(result)
+    private func preparePlayback(_ event: EventCandidate, from scopes: Set<String>, using prepare: Prepare) -> PreparedPlayback? {
+        guard let playback = prepare(event.data, event.expires) else { return nil }
+        return PreparedPlayback { [history] resolve in
+            history.begin(event.id, from: scopes)
+            playback.start { result in
+                history.finish(event.id, shown: result == .shown)
+                resolve(result)
+            }
         }
-        if !accepted { history.finish(event.id, shown: false) }
-        return accepted
     }
 }

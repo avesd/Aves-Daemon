@@ -12,7 +12,7 @@ const GUST_SETTLE: f64 = 1.75;
 const HEM_LAG: f64 = 0.55;
 
 pub(super) const VARIANTS: &[Variant<'static>] = &[
-    Variant::new("windsock_reeds", &|seed, _| {
+    Variant::new("windsock_reeds", &|seed| {
         Effect::Weather(WeatherEffect::Wind(Wind::new(&mut Random::new(seed))))
     }),
     Variant::new("wind_chime", &docking_scene::<chime::Chime>),
@@ -228,7 +228,7 @@ mod tests {
     fn a_partially_revealed_icon_finishes_before_it_is_reused() {
         let playback = |reduced| {
             Playback::with_effect(
-                docking_scene::<chime::Chime>(42, ""),
+                docking_scene::<chime::Chime>(42),
                 42,
                 reduced,
                 3000.,

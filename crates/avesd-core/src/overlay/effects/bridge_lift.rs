@@ -1,7 +1,7 @@
 use super::super::frame::{Canvas, Ink::*, eased};
 use super::{Effect, variants::Variant};
 
-pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|_, _| Effect::BridgeLift)];
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|_| Effect::BridgeLift)];
 
 pub fn icon(c: &mut Canvas) {
     c.begin();

@@ -2,13 +2,6 @@ use super::lettering;
 use crate::overlay::frame::{Canvas, Ink::*, eased};
 use std::f64::consts::TAU;
 
-pub(super) fn clock_minutes(time: &str) -> Option<u16> {
-    let (hour, minute) = time.split_once(':')?;
-    let hour = hour.parse::<u16>().ok()?;
-    let minute = minute.parse::<u16>().ok()?;
-    (hour < 24 && minute < 60).then(|| hour * 60 + minute)
-}
-
 pub(super) fn icon(c: &mut Canvas, t: f64, minutes: u16) {
     c.ellipse(-9., -9., 18., 18.);
     c.fill(Slate, 1.);

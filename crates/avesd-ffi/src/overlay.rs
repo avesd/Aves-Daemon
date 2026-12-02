@@ -67,13 +67,10 @@ fn create(data: &[u8], o: Options, source: Source) -> Option<Box<Session>> {
     let content = Content::new(&event)?;
     let effect = match source {
         #[cfg(feature = "local-previews")]
-        Source::Preview(Some(key)) => avesd_core::overlay::effects::named_effect(
-            &event.payload,
-            key,
-            o.seed,
-            &content.timetable,
-        )?,
-        _ => Effect::new(&event.payload, o.seed, &content.timetable),
+        Source::Preview(Some(key)) => {
+            avesd_core::overlay::effects::named_effect(&event, key, o.seed)?
+        }
+        _ => Effect::new(&event, o.seed),
     };
     let layout = Layout {
         width: o.width,

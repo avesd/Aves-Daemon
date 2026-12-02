@@ -113,6 +113,31 @@ private final class PlaybackHandle {
 }
 
 @MainActor
+struct PreparedPlayback {
+    typealias Resolution = (OverlaySession.Presentation) -> Void
+    let start: (@escaping Resolution) -> Void
+
+    func observing(_ observer: @escaping Resolution) -> Self {
+        Self { resolve in
+            start { result in
+                observer(result)
+                resolve(result)
+            }
+        }
+    }
+
+    func startAndWait(if shouldStart: () -> Bool) async -> OverlaySession.Presentation? {
+        await withCheckedContinuation { reply in
+            guard shouldStart() else {
+                reply.resume(returning: nil)
+                return
+            }
+            start { reply.resume(returning: $0) }
+        }
+    }
+}
+
+@MainActor
 final class OverlaySession: ObservableObject {
     enum Input {
         enum Source: String { case poll, localTrigger = "local_trigger" }
@@ -164,16 +189,26 @@ final class OverlaySession: ObservableObject {
     func play(_ input: Input, reduced: Bool, duration: TimeInterval, seed: UInt64 = .random(in: .min ... .max),
               at time: ContinuousClock.Instant = .now, expires: TimeInterval? = nil,
               resolve: @escaping (Presentation) -> Void = { _ in }) -> Bool {
-        guard let next = PlaybackHandle(input, reduced: reduced, duration: duration, seed: seed) else { return false }
-        let displaced = pending
-        pending = (next, expires, resolve)
-        displaced?.resolve(.superseded)
-        if let handle, handle.frame.panel.alive, handle.frame.panel.progress > 0, !reduced {
-            handle.beginReplacement(elapsed: started.duration(to: time).timeInterval)
-        } else {
-            startPending(at: time)
+        guard let playback = prepare(input, reduced: reduced, duration: duration, seed: seed, at: time, expires: expires) else {
+            return false
         }
+        playback.start(resolve)
         return true
+    }
+
+    func prepare(_ input: Input, reduced: Bool, duration: TimeInterval, seed: UInt64 = .random(in: .min ... .max),
+                 at time: ContinuousClock.Instant = .now, expires: TimeInterval?) -> PreparedPlayback? {
+        guard let next = PlaybackHandle(input, reduced: reduced, duration: duration, seed: seed) else { return nil }
+        return PreparedPlayback { [self] resolve in
+            let displaced = pending
+            pending = (next, expires, resolve)
+            displaced?.resolve(.superseded)
+            if let handle, handle.frame.panel.alive, handle.frame.panel.progress > 0, !reduced {
+                handle.beginReplacement(elapsed: started.duration(to: time).timeInterval)
+            } else {
+                startPending(at: time)
+            }
+        }
     }
 
     @discardableResult

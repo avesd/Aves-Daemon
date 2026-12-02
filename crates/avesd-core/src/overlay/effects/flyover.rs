@@ -1,7 +1,7 @@
 use super::super::frame::{Canvas, Ink::*};
 use super::{Effect, variants::Variant};
 
-pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|_, _| Effect::Flyover)];
+pub(super) const VARIANTS: &[Variant<'static>] = &[Variant::original(&|_| Effect::Flyover)];
 
 const PLANE_WIDTH: f64 = 27.;
 const TRAIL_GAP: f64 = 10.;

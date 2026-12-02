@@ -7,10 +7,20 @@ mod long_island;
 use super::super::frame::{Canvas, Ink, Ink::*, eased};
 use super::{Effect, variants::Variant};
 use avesd_events::last_train::LastTrain;
+use chrono::{DateTime, FixedOffset, NaiveTime, Timelike};
+use chrono_tz::Tz;
 
-pub(super) fn with_variants<R>(train: &LastTrain, visit: impl FnOnce(&[Variant<'_>]) -> R) -> R {
-    visit(&[Variant::original(&|_, time| {
-        Effect::LastTrain(TrainBoard::new(train, time))
+pub(super) fn with_variants<R>(
+    train: &LastTrain,
+    departure: DateTime<FixedOffset>,
+    visit: impl FnOnce(&[Variant<'_>]) -> R,
+) -> R {
+    visit(&[Variant::original(&|_| {
+        let board = match train.place.time_zone.parse::<Tz>() {
+            Ok(zone) => TrainBoard::new(train, departure.with_timezone(&zone).time()),
+            Err(_) => TrainBoard::Unmarked,
+        };
+        Effect::LastTrain(board)
     })])
 }
 
@@ -24,22 +34,20 @@ pub enum TrainBoard {
 }
 
 impl TrainBoard {
-    pub(super) fn new(train: &LastTrain, time: &str) -> Self {
+    fn new(train: &LastTrain, time: NaiveTime) -> Self {
+        let display = || time.format("%H:%M").to_string();
         match train.rail_region.as_deref() {
             Some("JP") => Self::Japan {
                 name: japan::board_name(&train.destination).to_owned(),
-                time: time.to_owned(),
+                time: display(),
             },
-            Some("KR") => Self::Korea(time.to_owned()),
-            Some("FR") => match france::clock_minutes(time) {
-                Some(minutes) => Self::France {
-                    minutes,
-                    time: time.to_owned(),
-                },
-                None => Self::Unmarked,
+            Some("KR") => Self::Korea(display()),
+            Some("FR") => Self::France {
+                minutes: (time.hour() * 60 + time.minute()) as u16,
+                time: display(),
             },
             Some("DE") => Self::Germany,
-            Some("US-NY") => Self::LongIsland(time.to_owned()),
+            Some("US-NY") => Self::LongIsland(display()),
             _ => Self::Unmarked,
         }
     }
@@ -123,7 +131,7 @@ mod tests {
             Some("?"),
         ] {
             train.rail_region = region.map(str::to_owned);
-            let board = TrainBoard::new(&train, "23:54");
+            let board = TrainBoard::new(&train, NaiveTime::from_hms_opt(23, 54, 0).unwrap());
             assert!(
                 matches!(
                     (region, board),
