@@ -8,25 +8,34 @@ use std::{
 
 macro_rules! sample {
     ($name:literal) => {
+        sample!("", $name)
+    };
+    ($folder:literal, $name:literal) => {
         (
             $name,
-            include_bytes!(concat!("../../../avesd-events/fixtures/", $name, ".json")).as_slice(),
+            include_bytes!(concat!(
+                "../../../avesd-events/fixtures/",
+                $folder,
+                $name,
+                ".json"
+            ))
+            .as_slice(),
         )
     };
 }
 
 const SAMPLES: &[(&str, &[u8])] = &[
-    sample!("flyover"),
-    sample!("rain"),
+    sample!("public/", "flyover"),
+    sample!("public/", "rain"),
     sample!("rain_dry"),
-    sample!("snowfall"),
-    sample!("clearing_after_rain"),
-    sample!("rising_wind"),
-    sample!("sunrise"),
-    sample!("bridge_lift"),
-    sample!("turning_tide"),
+    sample!("public/", "snowfall"),
+    sample!("public/", "clearing_after_rain"),
+    sample!("public/", "rising_wind"),
+    sample!("public/", "sunrise"),
+    sample!("public/", "bridge_lift"),
+    sample!("public/", "turning_tide"),
     sample!("turning_tide_rising"),
-    sample!("last_train"),
+    sample!("public/", "last_train"),
     sample!("last_train_kr"),
     sample!("last_train_fr"),
     sample!("last_train_de"),

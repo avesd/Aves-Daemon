@@ -27,6 +27,24 @@ The native renderer reads each frame through the [C header](crates/avesd-ffi/inc
 
 The [event model](crates/avesd-events/src/detail_reference.rs) accepts an optional top-level `detail_ref` with event coordinates, a NOAA station ID, Tower Bridge or a Seaway region. The [overlay core](crates/avesd-core/src/overlay/detail_target.rs) selects at most one destination from the reference and event facts. The macOS client shows a localized text link at the end of the expanded details and opens its destination on request. Preparing the link is local.
 
+### Public event samples
+
+Aves Daemon Service owns the public JSON examples in `packages-shared/event-contract/fixtures/`.
+The desktop keeps a [bundled copy](crates/avesd-events/fixtures/public/) for offline builds, tests and previews.
+The other [preview samples](crates/avesd-events/fixtures/) cover desktop-specific cases, including notes and regional train illustrations.
+
+To check the bundled filenames and bytes against a service checkout, run this from the desktop repository root.
+The test also sends each public event through the desktop FFI used by macOS. Ordinary desktop validation checks the bundled samples offline.
+
+```sh
+export MURMUR_EVENT_FIXTURES=/absolute/path/to/Aves-Daemon-Service/packages-shared/event-contract/fixtures
+cargo test --locked -p avesd-ffi public_event_samples
+```
+
+After changing examples in the service repository, copy its JSON files into `crates/avesd-events/fixtures/public/`,
+remove any retired files from that directory, then rerun the command.
+When adding or retiring a gallery sample, update the [ordered preview list](crates/avesd-ffi/src/overlay/local_previews.rs).
+
 ## Development
 
 Use the Node version in `.nvmrc` and the pnpm version in `package.json`. Run
