@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2
+
+- Pausing polling now cancels an event still waiting to appear. It can play after you resume or request it explicitly.
+  Change intent: `change-5d665bcd-d8e9-4f62-819a-64ac8eb1f11f` (patch).
+
+- Require local event updates to use the same UTF-8 identifier in the URL and the event body. Play notes with byte-distinct Unicode IDs independently, including after restarting.
+  Change intent: `change-6710db87-d1f5-4570-a44b-fa3df87e1026` (patch).
+
+- Recheck the device location at the usual polling interval after a temporary failure or a change of area. Each feed continues to honor its own retry delay.
+  Change intent: `change-ca6ddc14-c9c0-4479-bd76-3ff38ea4e338` (patch).
+
+- Update PostHog to 4.2.7 for the Release app's optional anonymous usage statistics.
+  Change intent: `change-cde63acf-e1ef-4ba5-885e-12a7cdff9ef1` (patch).
+
 ## 0.3.1
 
 - Refactor localized event details, train artwork and local playback requests while preserving immediate trigger receipts and playback history.
