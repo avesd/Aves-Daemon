@@ -5,47 +5,48 @@ import Testing
 @testable import AvesdOverlay
 
 @MainActor
-@Test func statisticsStayOffWithoutReleaseConsent() async throws {
-    let release = try #require(ChannelProfile.all["release"])
-    await withDefaults { defaults in
-        func unexpectedConfiguration() -> PostHogConfig {
-            Issue.record("The SDK started without Release consent")
-            return PostHogConfig(projectToken: "")
-        }
-        let fresh = UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults,
-                                   environment: [:], makeConfiguration: unexpectedConfiguration)
-        fresh.appStarted()
-        #expect(!fresh.isEnabled && fresh.overlayShown(.event(Data())) == nil)
+@Suite struct UsageAnalyticsUnitTests {
+    @Test func statisticsStayOffWithoutReleaseConsent() async throws {
+        let release = try #require(ChannelProfile.all["release"])
+        await withDefaults { defaults in
+            func unexpectedConfiguration() -> PostHogConfig {
+                Issue.record("The SDK started without Release consent")
+                return PostHogConfig(projectToken: "")
+            }
+            let fresh = UsageAnalytics(isAvailable: release.allowsUsageStatistics, defaults: defaults,
+                                       environment: [:], makeConfiguration: unexpectedConfiguration)
+            fresh.appStarted()
+            #expect(!fresh.isEnabled && fresh.overlayShown(.event(Data())) == nil)
 
-        defaults.set(true, forKey: "shareAnonymousUsageStatistics")
-        for (key, channel) in ChannelProfile.all where key != "release" {
-            let analytics = UsageAnalytics(isAvailable: channel.allowsUsageStatistics, defaults: defaults,
-                                           environment: [:], makeConfiguration: unexpectedConfiguration)
-            analytics.setEnabled(true)
-            analytics.appStarted()
-            #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
+            defaults.set(true, forKey: "shareAnonymousUsageStatistics")
+            for (key, channel) in ChannelProfile.all where key != "release" {
+                let analytics = UsageAnalytics(isAvailable: channel.allowsUsageStatistics, defaults: defaults,
+                                               environment: [:], makeConfiguration: unexpectedConfiguration)
+                analytics.setEnabled(true)
+                analytics.appStarted()
+                #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
+            }
         }
     }
-}
 
-@MainActor
-@Test(arguments: [false, true])
-func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
-    await withDefaults { defaults in
-        defaults.set(savedConsent, forKey: "shareAnonymousUsageStatistics")
-        let analytics = UsageAnalytics(isAvailable: true, defaults: defaults, environment: ["DO_NOT_TRACK": "1"]) {
-            Issue.record("The SDK started with DO_NOT_TRACK=1")
-            return PostHogConfig(projectToken: "")
-        }
-        analytics.appStarted()
-        analytics.setEnabled(true)
-        #expect(analytics.isDisabledByDoNotTrack)
-        #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
+    @Test(arguments: [false, true])
+    func doNotTrackOverridesConsentForOneLaunch(savedConsent: Bool) async {
+        await withDefaults { defaults in
+            defaults.set(savedConsent, forKey: "shareAnonymousUsageStatistics")
+            let analytics = UsageAnalytics(isAvailable: true, defaults: defaults, environment: ["DO_NOT_TRACK": "1"]) {
+                Issue.record("The SDK started with DO_NOT_TRACK=1")
+                return PostHogConfig(projectToken: "")
+            }
+            analytics.appStarted()
+            analytics.setEnabled(true)
+            #expect(analytics.isDisabledByDoNotTrack)
+            #expect(!analytics.isEnabled && analytics.overlayShown(.event(Data())) == nil)
 
-        for environment in [[:], ["DO_NOT_TRACK": "0"]] {
-            let nextLaunch = UsageAnalytics(isAvailable: true, defaults: defaults, environment: environment)
-            #expect(!nextLaunch.isDisabledByDoNotTrack)
-            #expect(nextLaunch.isEnabled == savedConsent)
+            for environment in [[:], ["DO_NOT_TRACK": "0"]] {
+                let nextLaunch = UsageAnalytics(isAvailable: true, defaults: defaults, environment: environment)
+                #expect(!nextLaunch.isDisabledByDoNotTrack)
+                #expect(nextLaunch.isEnabled == savedConsent)
+            }
         }
     }
 }

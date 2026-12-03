@@ -57,7 +57,7 @@ endif
 	node configure-bundle.ts "$(CHANNEL)" "$(APP)/Contents/Info.plist"
 
 test: rust brand
-	xcrun swift test --manifest-cache none --scratch-path "$(SWIFT_BUILD)" -c $(CONFIGURATION)
+	xcrun swift test --manifest-cache none --scratch-path "$(SWIFT_BUILD)" -c $(CONFIGURATION) $(SWIFT_TEST_ARGS)
 
 rust:
 	cargo rustc $(CARGO_FLAGS) --locked --manifest-path ../../crates/avesd-ffi/Cargo.toml --target-dir "$(RUST_BUILD)" -- -C rpath=yes

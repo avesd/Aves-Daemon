@@ -1,5 +1,7 @@
 # macOS release setup
 
+`make validate-release` runs the Node unit checks, Rust core library tests and Swift suites named `*UnitTests`. Use `make validate` for the full native, loopback, FFI and release-recovery suites.
+
 The [release workflow](../.github/workflows/release-macos.yml) publishes an Apple Silicon ZIP and Sparkle appcast to GitHub Releases. The version and build come from [the client manifest](../apps/macos/version.json).
 
 ## Configure the release environment

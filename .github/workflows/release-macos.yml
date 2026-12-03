@@ -15,6 +15,7 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -55,6 +56,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.version != ''
     runs-on: macos-26
+    timeout-minutes: 30
     environment: macos-release
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -71,11 +73,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Install dependencies and validate
+      - name: Install dependencies and run release checks
         run: |
           npm install --global "$(node -p "require('./package.json').packageManager")"
           pnpm install --frozen-lockfile
-          make validate
+          make validate-release
       - name: Build the update-enabled application
         env:
           UPDATE_FEED_URL: ${{ vars.UPDATE_FEED_URL }}
@@ -114,6 +116,7 @@ jobs:
   publish:
     needs: [prepare, build-macos]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:

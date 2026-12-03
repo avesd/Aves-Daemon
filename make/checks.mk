@@ -1,12 +1,15 @@
-.PHONY: validate
+.PHONY: validate validate-release
 
-RUST_TESTS := cargo test --locked -p avesd-core -p avesd-ffi
+validate: RUST_TEST_TARGETS := -p avesd-core -p avesd-ffi
+validate: RECOVERY_TEST := scripts/release/release-recovery.test.ts
+validate-release: RUST_TEST_TARGETS := --lib -p avesd-core
+validate-release: SWIFT_TEST_ARGS := --filter UnitTests
 
-validate:
-	node --test scripts/maintenance/update.test.ts scripts/release/release-recovery.test.ts apps/macos/compile-localizations.test.ts
+validate validate-release:
+	node --test scripts/maintenance/update.test.ts apps/macos/compile-localizations.test.ts $(RECOVERY_TEST)
 ifeq ($(shell uname -s),Darwin)
-	$(RUST_TESTS) --target-dir apps/macos/.build/rust/local
-	$(MAKE) -C apps/macos test CHANNEL=local CONFIGURATION=debug
+	cargo test --locked $(RUST_TEST_TARGETS) --target-dir apps/macos/.build/rust/local
+	$(MAKE) -C apps/macos test CHANNEL=local CONFIGURATION=debug SWIFT_TEST_ARGS="$(SWIFT_TEST_ARGS)"
 else
-	$(RUST_TESTS)
+	cargo test --locked $(RUST_TEST_TARGETS)
 endif
