@@ -22,7 +22,7 @@ actor LocalEventStore {
         try connection().candidate(excluding: played, now: now)
     }
 
-    func nextCandidate(excluding played: Set<String>, now: Date) throws -> EventCandidate? {
+    func nextCandidate(excluding played: Set<Data>, now: Date) throws -> EventCandidate? {
         try connection().nextCandidate(excluding: played, now: now)
     }
 }
@@ -94,16 +94,16 @@ private final class EventDatabase {
         return created
     }
 
-    func nextCandidate(excluding played: Set<String>, now: Date) throws -> EventCandidate? {
+    func nextCandidate(excluding played: Set<Data>, now: Date) throws -> EventCandidate? {
         try removeExpired(at: now)
         return try statement("SELECT id, expires, event FROM events ORDER BY rowid DESC") { query in
             while true {
                 switch sqlite3_step(query) {
                 case SQLITE_ROW:
                     guard let idBytes = sqlite3_column_text(query, 0) else { throw StoreError.database }
-                    let id = String(decoding: UnsafeBufferPointer(start: idBytes,
-                                                                  count: Int(sqlite3_column_bytes(query, 0))), as: UTF8.self)
-                    if played.contains(id) { continue }
+                    let key = Data(bytes: idBytes, count: Int(sqlite3_column_bytes(query, 0)))
+                    if played.contains(key) { continue }
+                    let id = String(decoding: key, as: UTF8.self)
                     let expires = sqlite3_column_double(query, 1)
                     guard let bytes = sqlite3_column_blob(query, 2) else { throw StoreError.database }
                     let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(query, 2)))

@@ -14,6 +14,7 @@ final class EventPolling: ObservableObject {
     private var cooldowns: [PollDestination: Date] = [:]
     private var lastPlayedSource: UUID?
     private var triggerGeneration: UInt = 0
+    private var pendingPoll: (id: Data, request: PlaybackRequest)?
     @Published private(set) var status: [UUID: String] = [:]
 
     init(defaults: UserDefaults, localServerURL: URL, localEvents: LocalEventStore,
@@ -28,9 +29,9 @@ final class EventPolling: ObservableObject {
         let policy = preferences.polling
         var minutes = policy.base
         while !Task.isCancelled {
-            let available = destinations(sources(), cell: region.availableCell)
-            let earliest = available.map { cooldowns[$0]?.timeIntervalSinceNow ?? 0 }.min() ?? 0
-            do { try await Task.sleep(for: .seconds(max(Double(minutes * 60), earliest))) }
+            let delay = nextPollDelay(sources: sources(), region: region.selection,
+                                      interval: TimeInterval(minutes * 60), now: Date())
+            do { try await Task.sleep(for: .seconds(delay)) }
             catch { return }
             if preferences.usesRegion { region.refreshIfNeeded() }
             let played = await poll(sources: sources, cell: { region.availableCell },
@@ -50,7 +51,7 @@ final class EventPolling: ObservableObject {
         }
 
         let current = Set(destinations(sources(), cell: cell()))
-        var suppliers: [String: Set<String>] = [:]
+        var suppliers: [Data: Set<String>] = [:]
         var candidates: [(PollDestination, EventCandidate)] = []
         for source in playbackOrder(round.sources) where current.contains(source) {
             guard let outcome = round.outcomes[source] else { continue }
@@ -60,8 +61,9 @@ final class EventPolling: ObservableObject {
                 cooldowns[source] = date
             case .event(let event) where event.isCurrent(at: now()):
                 let scope = source.historyScope
-                if history.registerSupplier(scope, for: event.id) == .unplayed {
-                    suppliers[event.id, default: []].insert(scope)
+                let id = Data(event.id.utf8)
+                if history.registerSupplier(scope, for: id) == .unplayed {
+                    suppliers[id, default: []].insert(scope)
                     candidates.append((source, event))
                 }
             default: break
@@ -72,14 +74,17 @@ final class EventPolling: ObservableObject {
         func roundIsCurrent() -> Bool { !Task.isCancelled && generation == triggerGeneration }
         for (source, event) in candidates {
             guard roundIsCurrent() else { return false }
-            guard event.isCurrent(at: now()), let scopes = suppliers[event.id] else { continue }
+            guard event.isCurrent(at: now()), let scopes = suppliers[Data(event.id.utf8)] else { continue }
             guard let playback = preparePlayback(event, from: scopes, using: prepare) else { continue }
             let roundPlayback = playback.observing { result in
                 guard result == .shown else { return }
                 self.lastPlayedSource = source.id
                 if self.status[source.id] != nil { self.status[source.id] = SettingsText.pollPlayed.string }
             }
-            switch await roundPlayback.startAndWait(if: roundIsCurrent) {
+            pendingPoll = (Data(event.id.utf8), roundPlayback.request)
+            let result = await roundPlayback.startAndWait(if: roundIsCurrent)
+            if pendingPoll?.request === roundPlayback.request { pendingPoll = nil }
+            switch result {
             case .shown: return true
             case nil, .superseded: return false
             case .expired: continue
@@ -92,9 +97,11 @@ final class EventPolling: ObservableObject {
         history.prune()
         defer { history.saveIfNeeded() }
         let scope = PollDestination(id: MurmurSource.local.id, url: localServerURL, isLocal: true).historyScope
-        switch history.registerSupplier(scope, for: id) {
+        let key = Data(id.utf8)
+        switch history.registerSupplier(scope, for: key) {
         case .played: return .alreadyPlayed
-        case .pending: break
+        case .pending:
+            if let pendingPoll, pendingPoll.id == key { pendingPoll.request.claimForTrigger() }
         case .unplayed:
             let event = EventCandidate(id: id, data: data, expires: expires)
             guard let playback = preparePlayback(event, from: [scope], using: prepare) else { return .unavailable }
@@ -108,6 +115,14 @@ final class EventPolling: ObservableObject {
         guard !ids.isEmpty else { return }
         status = status.filter { !ids.contains($0.key) }
         cooldowns = cooldowns.filter { !ids.contains($0.key.id) }
+    }
+
+    func nextPollDelay(sources: [MurmurSource], region: RegionSelection, interval: TimeInterval, now: Date) -> TimeInterval {
+        if case .device = region, sources.contains(where: { $0.enabled && $0.mode == .regional && $0.configuredURL != nil }) {
+            return interval
+        }
+        let earliest = destinations(sources, cell: region.cell).map { cooldowns[$0]?.timeIntervalSince(now) ?? 0 }.min() ?? 0
+        return max(interval, earliest)
     }
 
     private func destinations(_ sources: [MurmurSource], cell: String?) -> [PollDestination] {
@@ -163,10 +178,11 @@ final class EventPolling: ObservableObject {
 
     private func preparePlayback(_ event: EventCandidate, from scopes: Set<String>, using prepare: Prepare) -> PreparedPlayback? {
         guard let playback = prepare(event.data, event.expires) else { return nil }
-        return PreparedPlayback { [history] resolve in
-            history.begin(event.id, from: scopes)
+        let key = Data(event.id.utf8)
+        return PreparedPlayback(request: playback.request) { [history] resolve in
+            history.begin(key, from: scopes)
             playback.start { result in
-                history.finish(event.id, shown: result == .shown)
+                history.finish(key, shown: result == .shown)
                 resolve(result)
             }
         }

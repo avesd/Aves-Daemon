@@ -28,7 +28,7 @@ final class OverlayPresenter {
               let playback = state.prepare(input, reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                                            duration: TimeInterval(duration ?? preferences.displaySeconds), seed: seed,
                                            expires: expires) else { return nil }
-        return PreparedPlayback { [self] resolve in
+        return PreparedPlayback(request: playback.request) { [self] resolve in
             playback.start { [weak self] result in
                 if result == .shown { self?.presentOverlay(input, on: screen) }
                 resolve(result)

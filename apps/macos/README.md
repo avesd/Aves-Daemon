@@ -66,7 +66,7 @@ The server and **Allow immediate display (trigger)** both start off. For pull-on
 
 | Request | Behavior |
 | --- | --- |
-| `PUT /v1/events/{id}` | Prepare or update a candidate. The percent-encoded path ID must match the event ID. Returns `201` for a new candidate and `200` for an update. |
+| `PUT /v1/events/{id}` | Prepare or update a candidate. After percent-decoding, the UTF-8 bytes of the path ID must match the event ID exactly. Returns `201` for a new candidate and `200` for an update. |
 | `GET /v1/regions/{cell}/event` | Use the official regional polling contract with any canonical resolution-six H3 cell and up to 64 repeated `played` IDs of at most 256 UTF-8 bytes each. Personal events apply in every region. Returns the most recently added eligible candidate (`200`), or `204` when there are none. Each read leaves the candidate available. |
 | `POST /v1/trigger` | Submit an event for immediate playback, including while another event is visible. Returns `200` with `started` when the event is accepted or already waiting to appear. Returns `already_played` for an event shown within the past three hours. An in-flight poll yields to the trigger. |
 

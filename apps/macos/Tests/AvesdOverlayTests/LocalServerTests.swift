@@ -67,16 +67,24 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         handleTrigger = { polling.trigger(id: $0, data: $1, expires: $2, prepare: show) }
         #expect(prefs.sources.map(\.mode) == [.regional, .local])
         let feed = "/v1/regions/862e6140fffffff/event"
-        let note = Data(#"{"id":"build/+42","kind":"note","occurred_at":"2026-01-01T12:00:00Z","data":{"summary":"Build ready","detail":"42 checks passed."}}"#.utf8)
-        let put = "/v1/events/build%2F%2B42"
+        func noteBody(id: String, summary: String) -> Data {
+            Data(#"{"id":"\#(id)","kind":"note","occurred_at":"2026-01-01T12:00:00Z","data":{"summary":"\#(summary)","detail":"42 checks passed."}}"#.utf8)
+        }
+        let id = "build/+caf\u{E9}"
+        let initialNote = noteBody(id: id, summary: "Building")
+        let note = noteBody(id: id, summary: "Build ready")
+        let encodedID = "build%2F%2Bcaf%C3%A9"
+        let put = "/v1/events/\(encodedID)"
         let trigger = "/v1/trigger"
         #expect(try await request(base, feed).code == 204)
         #expect(try await request(base, put, method: "PUT", body: note).code == 401)
         #expect(try await request(base, trigger, method: "POST", token: key, body: note).code == 403)
-        #expect(try await request(base, put, method: "PUT", token: key, body: note).code == 201)
+        #expect(try await request(base, put, method: "PUT", token: key, body: initialNote).code == 201)
         #expect(try await request(base, put, method: "PUT", token: key, body: note).code == 200)
+        let alternate = noteBody(id: "build/+cafe\u{301}", summary: "Wrong candidate")
+        #expect(try await request(base, put, method: "PUT", token: key, body: alternate).code == 422)
         #expect(try await request(base, feed).data == note)
-        #expect(try await request(base, feed + "?played=other&played=build%2F%2B42").code == 204)
+        #expect(try await request(base, feed + "?played=other&played=\(encodedID)").code == 204)
         #expect(try await request(base, "/v1/regions/invalid/event").code == 400)
         #expect(try await request(base, "/v1/events/different", method: "PUT", token: key, body: note).code == 422)
         let malformed = Data(#"{"id":"x","kind":"note","occurred_at":"2026-01-01T12:00:00Z","data":{"summary":" "}}"#.utf8)
@@ -104,7 +112,7 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         #expect(try await request(base, trigger, method: "POST", token: "first", body: urgent).code == 401)
         #expect(try await request(base, trigger, method: "POST", token: key, body: urgent).fields["status"] == "started")
         #expect(overlay.content?.headline == "Finished")
-        #expect(try await request(base, feed + "?played=build%2F%2B42").code == 204)
+        #expect(try await request(base, feed + "?played=\(encodedID)").code == 204)
 
         reduced = false
         let deadline = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.up) + 60)
@@ -114,7 +122,7 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         #expect(overlay.content?.headline == "Finished")
         playbackDate = deadline
         #expect(!overlay.advance(to: .now + .milliseconds(200), pointer: .zero))
-        #expect(defaults.dictionary(forKey: "recentlyPlayedEvents")?["expiring"] == nil)
+        #expect(!PlaybackHistory(defaults: defaults).allPlayedIDs.contains(Data("expiring".utf8)))
 
         server.stop()
         let replay = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)

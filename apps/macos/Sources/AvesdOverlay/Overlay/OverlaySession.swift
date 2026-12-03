@@ -1,5 +1,6 @@
 import CAvesdCore
 import SwiftUI
+import os
 
 enum OverlayLayout {
     static let panelSize = CGSize(width: 368, height: 320)
@@ -112,13 +113,34 @@ private final class PlaybackHandle {
     }
 }
 
+final class PlaybackRequest: Sendable {
+    private enum State { case active, triggered, cancelled }
+    private let state = OSAllocatedUnfairLock(initialState: State.active)
+
+    var isCancelled: Bool { state.withLock { $0 == .cancelled } }
+
+    func cancelPoll() {
+        state.withLock { if $0 == .active { $0 = .cancelled } }
+    }
+
+    func claimForTrigger() {
+        state.withLock { $0 = .triggered }
+    }
+}
+
 @MainActor
 struct PreparedPlayback {
     typealias Resolution = (OverlaySession.Presentation) -> Void
+    let request: PlaybackRequest
     let start: (@escaping Resolution) -> Void
 
+    init(request: PlaybackRequest = PlaybackRequest(), start: @escaping (@escaping Resolution) -> Void) {
+        self.request = request
+        self.start = start
+    }
+
     func observing(_ observer: @escaping Resolution) -> Self {
-        Self { resolve in
+        Self(request: request) { resolve in
             start { result in
                 observer(result)
                 resolve(result)
@@ -127,13 +149,15 @@ struct PreparedPlayback {
     }
 
     func startAndWait(if shouldStart: () -> Bool) async -> OverlaySession.Presentation? {
-        await withCheckedContinuation { reply in
-            guard shouldStart() else {
-                reply.resume(returning: nil)
-                return
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { reply in
+                guard shouldStart() else {
+                    reply.resume(returning: nil)
+                    return
+                }
+                start { reply.resume(returning: $0) }
             }
-            start { reply.resume(returning: $0) }
-        }
+        } onCancel: { [request] in request.cancelPoll() }
     }
 }
 
@@ -151,7 +175,7 @@ final class OverlaySession: ObservableObject {
     private let now: () -> Date
     private let openLink: (OverlayDetailLink) -> Void
     private var handle: PlaybackHandle?
-    private var pending: (handle: PlaybackHandle, expires: TimeInterval?, resolve: (Presentation) -> Void)?
+    private var pending: (handle: PlaybackHandle, request: PlaybackRequest, expires: TimeInterval?, resolve: (Presentation) -> Void)?
     private var started = ContinuousClock.now
     var onFirstExpansion: (() -> Void)?
     @Published private(set) var frame = OverlayFrame()
@@ -199,9 +223,10 @@ final class OverlaySession: ObservableObject {
     func prepare(_ input: Input, reduced: Bool, duration: TimeInterval, seed: UInt64 = .random(in: .min ... .max),
                  at time: ContinuousClock.Instant = .now, expires: TimeInterval?) -> PreparedPlayback? {
         guard let next = PlaybackHandle(input, reduced: reduced, duration: duration, seed: seed) else { return nil }
-        return PreparedPlayback { [self] resolve in
+        let request = PlaybackRequest()
+        return PreparedPlayback(request: request) { [self] resolve in
             let displaced = pending
-            pending = (next, expires, resolve)
+            pending = (next, request, expires, resolve)
             displaced?.resolve(.superseded)
             if let handle, handle.frame.panel.alive, handle.frame.panel.progress > 0, !reduced {
                 handle.beginReplacement(elapsed: started.duration(to: time).timeInterval)
@@ -215,6 +240,10 @@ final class OverlaySession: ObservableObject {
     private func startPending(at time: ContinuousClock.Instant) -> Bool {
         guard let pending else { return false }
         self.pending = nil
+        if pending.request.isCancelled {
+            pending.resolve(.superseded)
+            return false
+        }
         if let expires = pending.expires, expires <= now().timeIntervalSince1970 {
             pending.resolve(.expired)
             return false

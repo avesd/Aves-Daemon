@@ -109,7 +109,9 @@ final class LocalMurmurServer: ObservableObject {
             }
             return .json(200, encoding: receipt)
         case .prepare(let encodedID):
-            guard encodedID.removingPercentEncoding == event.id else { return .error(422, "id_mismatch") }
+            guard let pathID = encodedID.removingPercentEncoding, pathID.utf8.elementsEqual(event.id.utf8) else {
+                return .error(422, "id_mismatch")
+            }
             do {
                 let created = try await events.put(id: event.id, event: request.body, expires: event.expires)
                 return .json(created ? 201 : 200, ["id": event.id])
