@@ -48,10 +48,7 @@ When adding or retiring a gallery sample, update the [ordered preview list](crat
 ## Development
 
 Use the Node version in `.nvmrc` and the pnpm version in `package.json`. Run
-`pnpm install --frozen-lockfile` at the repository root. Run `make validate`
-to test maintenance updates and seeded sampling, and check that Rust and the C header agree on drawing commands
-and colors. On macOS it also tests multi-source polling, authenticated playback, and usage
-analytics against local servers.
+`pnpm install --frozen-lockfile` at the repository root. Run `make validate`.
 
 Run `make run-macos` to build and restart Aves Daemon Local. Use `make build-macos-test`
 for a separate, optimized test app. All three [macOS build channels](apps/macos/README.md#build-channels)

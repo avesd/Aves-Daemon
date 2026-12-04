@@ -16,7 +16,6 @@ Leave notes already recorded in the [client ledger](../../../apps/macos/.changes
 Write the summary in English and include any action needed to upgrade.
 Use `patch` for fixes and `minor` for new features, respecting an explicitly chosen bump.
 
-For a new note, run `make changeset TARGET=apps/macos BUMP=<bump> SUMMARY='<summary>'`
-from the root using the [client release workflow](../../../README.md#macos-client-releases).
-Run `make version-dry-run TARGET=apps/macos` and report the note and projected version.
+Record and preview changes using the [client release workflow](../../../README.md#macos-client-releases).
+Report the note and projected version.
 Applying versions, Git staging, commits and publication require separate authorization.
