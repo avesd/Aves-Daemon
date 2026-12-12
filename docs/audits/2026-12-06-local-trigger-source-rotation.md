@@ -1,6 +1,12 @@
 # Repository Audit - 2026-12-06
 
-## Summary
+## Resolution
+
+Resolved locally. Only a displayed local event advances the rotation.
+[Polling tests](../../apps/macos/Tests/AvesdOverlayTests/PollingTests.swift)
+exercise both outcomes of the trigger. `make validate` passed on macOS.
+
+## Original summary
 
 One P3 defect affects the macOS client's source rotation. After an immediate local notification appears, the next poll can give the local queue a second consecutive turn.
 
@@ -29,4 +35,4 @@ The Swift fixture reported a started trigger, a successful next poll and the seq
 
 ## Follow-up Checklist
 
-- [ ] `AUDIT-001` - After a shown local trigger, the next eligible source in the configured order gets the next poll.
+- [x] `AUDIT-001` - After a shown local trigger, the next eligible source in the configured order gets the next poll.

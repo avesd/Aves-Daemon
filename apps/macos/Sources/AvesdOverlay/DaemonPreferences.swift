@@ -73,6 +73,19 @@ final class DaemonPreferences: ObservableObject {
         if !sources.contains(where: { $0.mode == .local }) { sources.append(.local) }
     }
 
+    func saveSource(_ source: MurmurSource) {
+        guard let index = sources.firstIndex(where: { $0.id == source.id }) else {
+            sources.append(source)
+            return
+        }
+        let previous = sources[index]
+        var saved = source
+        if previous.address != source.address || previous.mode != source.mode {
+            saved.id = UUID()
+        }
+        sources[index] = saved
+    }
+
     func moveSource(_ id: UUID, to index: Int) {
         guard let from = sources.firstIndex(where: { $0.id == id }), sources.indices.contains(index),
               from != index else { return }

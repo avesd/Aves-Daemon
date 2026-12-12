@@ -45,20 +45,23 @@ final class EventPolling: ObservableObject {
         let generation = triggerGeneration
         history.prune()
         let round = await readSources(sources(), cell: cell(), cellAfterRefresh: cellAfterRefresh, now: now)
+        let current = Set(destinations(sources(), cell: cell()))
+        for (source, outcome) in round.outcomes where current.contains(source) {
+            if case .retry(let date) = outcome {
+                cooldowns[source] = max(cooldowns[source] ?? .distantPast, date)
+            }
+        }
         guard !Task.isCancelled else {
             history.saveIfNeeded()
             return false
         }
 
-        let current = Set(destinations(sources(), cell: cell()))
         var suppliers: [Data: Set<String>] = [:]
         var candidates: [(PollDestination, EventCandidate)] = []
         for source in playbackOrder(round.sources) where current.contains(source) {
             guard let outcome = round.outcomes[source] else { continue }
             status[source.id] = outcome.summary
             switch outcome {
-            case .retry(let date):
-                cooldowns[source] = date
             case .event(let event) where event.isCurrent(at: now()):
                 let scope = source.historyScope
                 let id = Data(event.id.utf8)
@@ -105,7 +108,9 @@ final class EventPolling: ObservableObject {
         case .unplayed:
             let event = EventCandidate(id: id, data: data, expires: expires)
             guard let playback = preparePlayback(event, from: [scope], using: prepare) else { return .unavailable }
-            playback.start { _ in }
+            playback.start { result in
+                if result == .shown { self.lastPlayedSource = MurmurSource.local.id }
+            }
         }
         triggerGeneration &+= 1
         return .started

@@ -54,6 +54,47 @@ Run `make run-macos` to build and restart Aves Daemon Local. Use `make build-mac
 for a separate, optimized test app. All three [macOS build channels](apps/macos/README.md#build-channels)
 can run side by side. Run `make` to list the available targets.
 
+### Windows and Linux clients
+
+The [Windows](apps/windows/README.md) and [Linux](apps/linux/README.md) clients
+run from a terminal. [GitHub Releases](https://github.com/avesd/Aves-Daemon/releases)
+lists the available downloads. Extract the x64 archive for your OS and
+follow the included `README.txt` to try a flight offline or start live playback.
+
+To build from source, use the command for your OS from the repository root.
+Each command plays a bundled flight once and exits.
+
+```sh
+cargo run --locked --release -p avesd-windows -- --preview
+cargo run --locked --release -p avesd-linux -- --preview
+```
+
+The [shared desktop code](apps/desktop/src/lib.rs) uses the Rust event model
+and playback clock directly. It draws English summaries with system fonts
+and uses airline codes for flights. Win32 and X11 support hover details and
+clickable links. Native Wayland uses a display-only overlay on compositors
+with layer shell. These clients do not include the macOS settings window,
+local server, MCP helper or updater.
+
+Pass these options to the executable or after `--` with Cargo.
+
+- Omit preview options to poll Murmur immediately, then every 5–15 minutes
+  unless the server requests a longer wait. Press Ctrl+C to stop.
+- Use `--location 35.0116 135.7681` to select a latitude and longitude.
+  Kyoto is the default. Only the resolution-six H3 cell is used in the URL.
+- Use `--event crates/avesd-events/fixtures/public/rising_wind.json` to play
+  one event file offline. Like `--preview`, this leaves live history unchanged.
+- Add `--reduce-motion` to start with the complete summary.
+
+Only one live client can use a state directory at a time. Offline previews
+can run alongside it. Live playback records an event when the first visible
+frame is submitted. A temporary Wayland timeout leaves polling active.
+
+Live playback remembers recent event IDs for three hours. A poll sends up to
+64 of them to Murmur to avoid repeats. The file is `%LOCALAPPDATA%\avesd\played.json`
+on Windows and `$XDG_STATE_HOME/avesd/played.json` on Linux, with
+`~/.local/state` as the default state directory.
+
 ## Maintenance
 
 Run `make update-preview` to review candidate toolchain, dependency and Actions updates. On macOS, `make update-all` applies them, validates the workspace and builds the Release app. It requires the pinned Node and pnpm versions, installed dependencies, rustup, and Xcode with Swift 6.2 or newer. See the [maintenance targets](make/maintenance.mk) for individual steps. Set `GH_TOKEN` if upstream metadata requests hit the anonymous GitHub rate limit.
@@ -98,4 +139,6 @@ releases. Apply the configured signing mode, archive the app preserving framewor
 symlinks, then use Sparkle's `generate_appcast` with the matching private key.
 Upload the archive before the feed. See the [client update experience](apps/macos/README.md#software-updates).
 
-For the Apple Silicon GitHub release, follow the [one-time signing setup and publishing instructions](docs/macos-release.md).
+The [desktop release workflow](docs/macos-release.md) publishes the Apple
+Silicon app and Sparkle feed alongside the Windows and Linux x64 archives
+when the client version and build increase on `main`.

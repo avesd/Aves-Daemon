@@ -1,4 +1,4 @@
-use super::detail_target::DetailTarget;
+pub use super::detail_target::{DetailTarget, MapLabel, WebLabel};
 use avesd_events::{
     Event, Payload, Place,
     bridge_lift::BridgeLift,
@@ -14,14 +14,14 @@ use std::cmp::Ordering;
 
 #[derive(Serialize)]
 pub struct Content<'a> {
-    presentation: Presentation<'a>,
+    pub presentation: Presentation<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    detail_target: Option<DetailTarget<'a>>,
+    pub detail_target: Option<DetailTarget<'a>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-enum Presentation<'a> {
+pub enum Presentation<'a> {
     Flyover {
         flight: &'a Flyover,
     },
@@ -37,14 +37,14 @@ enum Presentation<'a> {
 }
 
 #[derive(Serialize)]
-struct Clock {
-    timestamp: i64,
-    offset_seconds: i64,
+pub struct Clock {
+    pub timestamp: i64,
+    pub offset_seconds: i64,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-enum Change<'a> {
+pub enum Change<'a> {
     Raining {},
     Weather {
         transition: Transition,
@@ -89,20 +89,20 @@ enum Change<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-enum BridgeLiftReason<'a> {
+pub enum BridgeLiftReason<'a> {
     RiverTraffic {},
     Reported { text: &'a str },
 }
 
 #[derive(Serialize)]
-struct TidePrediction {
-    timestamp: i64,
-    range_m: Option<f64>,
+pub struct TidePrediction {
+    pub timestamp: i64,
+    pub range_m: Option<f64>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Trend {
+pub enum Trend {
     Intensifying,
     Easing,
     Steady,

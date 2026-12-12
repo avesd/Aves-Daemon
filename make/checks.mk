@@ -1,6 +1,6 @@
 .PHONY: validate validate-release
 
-validate: RUST_TEST_TARGETS := -p avesd-core -p avesd-ffi
+validate: RUST_TEST_TARGETS := -p avesd-core -p avesd-ffi -p avesd-desktop
 validate: RECOVERY_TEST := scripts/release/release-recovery.test.ts
 validate-release: RUST_TEST_TARGETS := --lib -p avesd-core
 validate-release: SWIFT_TEST_ARGS := --filter UnitTests

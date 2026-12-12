@@ -1,8 +1,27 @@
-# macOS release setup
+# Desktop release setup
 
-`make validate-release` runs the Node unit checks, Rust core library tests and Swift suites named `*UnitTests`. Use `make validate` for the full native, loopback, FFI and release-recovery suites.
+`make validate-release` runs Node unit checks and Rust core library tests. On macOS it also runs the Swift suites named `*UnitTests`. Use `make validate` for Rust core, FFI, desktop and release-recovery tests, plus the full Swift and loopback suites on macOS.
 
-The [release workflow](../.github/workflows/release-macos.yml) publishes an Apple Silicon ZIP and Sparkle appcast to GitHub Releases. The version and build come from [the client manifest](../apps/macos/version.json).
+The [desktop release workflow](../.github/workflows/release-macos.yml) runs when
+a push to `main` changes [the client manifest](../apps/macos/version.json).
+The version and build must both increase for a release. All three desktop
+downloads come from the same commit and share one GitHub release.
+
+| Download | Latest release asset |
+| --- | --- |
+| macOS on Apple Silicon | `Aves-Daemon-macos.zip` |
+| Windows x64 | `Aves-Daemon-windows-x64.zip` |
+| Linux x64 | `Aves-Daemon-linux-x64.tar.gz` |
+| Sparkle update feed for macOS | `appcast.xml` |
+
+Keep these filenames stable for links under
+`https://github.com/avesd/Aves-Daemon/releases/latest/download/`.
+The [Windows and Linux workflow](../.github/workflows/desktop.yml) runs on
+relevant pull requests and as part of the release. It tests playback, builds
+each client on its own OS, packages it with [terminal instructions](../apps/desktop/README.txt)
+and runs the offline preview from the extracted archive. The Linux build uses
+Ubuntu 24.04 and Xvfb. Windows and Linux archives are unsigned and updated manually.
+Only the macOS build uses the signing environment below.
 
 ## Configure the release environment
 
@@ -82,6 +101,6 @@ gh variable set APPLE_TEAM_ID -R avesd/Aves-Daemon --env macos-release --body 'Y
 ## Publish a version
 
 1. Preview with `make version-dry-run`, then run `make version-packages` and merge the manifest and generated quarterly history into `main`.
-2. Open **Actions → Release macOS**. The workflow validates the version transition, builds the app and applies the configured signing mode. In Developer ID mode it also waits for Apple to accept the notarization and staples the ticket. It verifies the final ZIP signature against the public key embedded in the app.
-3. The publish job attaches the ZIP and `appcast.xml` to a draft for `v<version>` targeting the triggering SHA, then publishes it. The current release on `main` becomes Latest. To retry a failed release, use **Re-run failed jobs** on the original run.
-4. For the first rollout, download the ZIP from Releases, extract the app into Applications, and choose **Check for Updates…**. On the following release, verify that the previously installed copy offers the new version and relaunches with its settings preserved.
+2. Open **Actions → Release desktop**. After validating the version transition, the workflow builds the three clients in parallel. The macOS job applies the configured signing mode. In Developer ID mode it waits for Apple to accept the notarization and staples the ticket. It verifies the final ZIP signature against the public key embedded in the app.
+3. The publish job attaches all three archives and `appcast.xml` to a draft for `v<version>` targeting the triggering SHA. It checks each uploaded name, state and byte count before publishing. Only the version still current on `main` becomes Latest. If a build or upload fails, choose **Re-run failed jobs** on the original run to resume the same draft. For a published release, a retry verifies that all four files are uploaded and nonempty and leaves the release unchanged.
+4. For the first rollout, extract both terminal clients on their respective operating systems and run `--preview`. On macOS, download the Apple Silicon ZIP, extract the app into Applications, and choose **Check for Updates…**. On the following release, verify that the previously installed copy offers the new version and relaunches with its settings preserved.

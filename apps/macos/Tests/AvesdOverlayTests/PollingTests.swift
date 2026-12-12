@@ -56,6 +56,78 @@ private final class RecordingHistoryDefaults: UserDefaults {
     #expect(defaults.writes == ["playedEventsBySource"])
 }
 
+@MainActor
+@Test func replacingAnEndpointStartsANewSupplierHistory() async throws {
+    try await withDefaults { defaults in
+        let preferences = DaemonPreferences(defaults: defaults)
+        var source = MurmurSource(address: "https://feed.test/a", mode: .fixed)
+        preferences.sources = [source]
+        source.name = "Renamed"
+        preferences.saveSource(source)
+        #expect(preferences.sources[0].id == source.id)
+        for path in ["/b", "/b?stream=2"] {
+            let previous = source.id
+            source.address = "https://feed.test" + path
+            preferences.saveSource(source)
+            source = try #require(DaemonPreferences(defaults: defaults).sources.first)
+            #expect(source.id != previous)
+        }
+    }
+}
+
+@MainActor
+@Test(arguments: [true, false])
+func onlyShownTriggersAdvanceSourceRotation(shown: Bool) async throws {
+    try await withDefaults { defaults in
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
+        let local = Data(#"{"id":"queued"}"#.utf8)
+        _ = try await events.put(id: "queued", event: local, expires: nil)
+        let fixed = MurmurSource(address: "https://fixed.test/event", mode: .fixed)
+        let other = Data(#"{"id":"remote"}"#.utf8)
+        let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+            (other, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        _ = polling.trigger(id: "trigger", data: Data(), expires: nil) { _, _ in
+            PreparedPlayback { $0(shown ? .shown : .superseded) }
+        }
+        var played: [Data] = []
+        _ = await polling.poll(sources: { [.local, fixed] }, cell: { nil }) { data, _ in
+            played.append(data)
+            return PreparedPlayback { $0(.shown) }
+        }
+        #expect(played == [shown ? other : local])
+    }
+}
+
+@MainActor
+@Test func cancelledRoundKeepsRetryForUnchangedDestination() async throws {
+    await withDefaults { defaults in
+        let fixed = MurmurSource(address: "https://fixed.test/feed", mode: .fixed)
+        let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        let (ready, signal) = AsyncStream<Void>.makeStream()
+        let (release, finish) = AsyncStream<Void>.makeStream()
+        let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+            signal.yield(())
+            for await _ in release { break }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil,
+                                            headerFields: ["Retry-After": "7200"])!)
+        }
+        let round = Task { await polling.poll(sources: { [fixed] }, cell: { nil }) { _, _ in nil } }
+        for await _ in ready { break }
+        round.cancel()
+        finish.finish()
+        #expect(await round.value == false)
+        let now = Date()
+        #expect(polling.nextPollDelay(sources: [fixed], region: .kyoto, interval: 300, now: now) > 3600)
+        #expect(polling.nextPollDelay(sources: [fixed], region: .kyoto, interval: 300, now: now.addingTimeInterval(7300)) == 300)
+        var changed = fixed
+        changed.address += "/other"
+        #expect(polling.nextPollDelay(sources: [changed], region: .kyoto, interval: 300, now: now) == 300)
+    }
+}
+
 private actor Feeds {
     struct Call {
         let host: String

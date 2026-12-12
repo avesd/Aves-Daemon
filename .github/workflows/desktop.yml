@@ -1,0 +1,75 @@
+name: Windows and Linux clients
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/desktop.yml
+      - .github/workflows/release-macos.yml
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - apps/desktop/**
+      - apps/linux/**
+      - apps/windows/**
+      - crates/**
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            package: avesd-windows
+          - os: ubuntu-24.04
+            package: avesd-linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install X11 test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth fonts-dejavu-core
+      - name: Test playback
+        run: cargo test --locked --release -p avesd-desktop
+      - name: Build the client
+        run: cargo build --locked --release -p ${{ matrix.package }}
+      - name: Package and extract the client
+        shell: python
+        run: |
+          import os, shutil
+          from pathlib import Path
+          if os.environ["RUNNER_ARCH"] != "X64":
+              raise RuntimeError("The download requires an x64 runner")
+          platform = os.environ["RUNNER_OS"].lower()
+          binary, fmt = ("avesd-windows.exe", "zip") if platform == "windows" else ("avesd-linux", "gztar")
+          bundle = Path(os.environ["RUNNER_TEMP"]) / "client"
+          bundle.mkdir()
+          shutil.copy2(Path("target/release") / binary, bundle)
+          shutil.copy2("apps/desktop/README.txt", bundle)
+          archive = shutil.make_archive(f"dist/Aves-Daemon-{platform}-x64", fmt, bundle)
+          shutil.unpack_archive(archive, "preview")
+      - name: Play the offline flyover on Windows
+        if: runner.os == 'Windows'
+        run: .\preview\avesd-windows.exe --preview
+        timeout-minutes: 1
+      - name: Play the offline flyover on X11
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1280x720x24' preview/avesd-linux --preview
+        timeout-minutes: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: ${{ matrix.package }}
+          path: dist/Aves-Daemon-*
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0

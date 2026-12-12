@@ -4,7 +4,7 @@ use serde::Serialize;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum DetailTarget<'a> {
+pub enum DetailTarget<'a> {
     Weather {
         latitude: f64,
         longitude: f64,
@@ -26,14 +26,14 @@ pub(super) enum DetailTarget<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum MapLabel {
+pub enum MapLabel {
     Bridge,
     Station,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum WebLabel {
+pub enum WebLabel {
     Aircraft,
     SunPath,
     BridgeSchedule,

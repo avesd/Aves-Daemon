@@ -38,7 +38,8 @@ fn decode_event(data: &[u8]) -> Option<Event> {
 /// Checks whether a wire event can produce overlay content.
 ///
 /// # Safety
-/// A non-null `data` must point to `len` readable bytes for the duration of this call.
+/// A non-null `data` must point to a single allocation containing at least
+/// `len` initialized bytes, readable and unmodified for the duration of this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn avesd_event_is_playable(data: *const u8, len: usize) -> bool {
     if data.is_null() || len > isize::MAX as usize {

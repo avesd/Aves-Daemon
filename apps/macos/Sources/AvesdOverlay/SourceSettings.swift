@@ -148,8 +148,7 @@ private struct SourceEditor: View {
                 Spacer()
                 Button(SettingsText.actionCancel.string, action: finish).keyboardShortcut(.cancelAction)
                 Button(SettingsText.actionSave.string) {
-                    if let index = sourceIndex { preferences.sources[index] = cleaned }
-                    else { preferences.sources.append(cleaned) }
+                    preferences.saveSource(cleaned)
                     finish()
                 }
                 .keyboardShortcut(.defaultAction)
