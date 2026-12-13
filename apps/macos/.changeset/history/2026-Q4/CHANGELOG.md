@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Try the new Windows x64 and Linux x64 desktop previews. Extract the archive and run the client from a terminal with --preview for an offline flight. Omit --preview for live playback. One live client can run per user state directory.
+  Change intent: `change-35b4dfd1-ad84-4b7e-8a46-c75ca803275c` (minor).
+
+- Keep playback history private to each feed, preserve retry delays across source edits and rotate fairly after local triggers.
+  Change intent: `change-8bc46304-5656-444a-adfa-06183c1b2ee9` (patch).
+
 ## 0.3.2
 
 - Pausing polling now cancels an event still waiting to appear. It can play after you resume or request it explicitly.
