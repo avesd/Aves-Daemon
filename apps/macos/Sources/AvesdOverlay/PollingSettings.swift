@@ -15,10 +15,7 @@ struct PollingSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             minutes(SettingsText.rhythmBase.string, value: binding(\.base))
-            SettingsRow(label: SettingsText.rhythmExtend.string) {
-                Toggle(SettingsText.rhythmExtend.string, isOn: binding(\.increasesAfterPlayback))
-                    .labelsHidden().toggleStyle(.switch)
-            }
+            SettingsToggleRow(label: SettingsText.rhythmExtend.string, isOn: binding(\.increasesAfterPlayback))
             if preferences.polling.increasesAfterPlayback {
                 minutes(SettingsText.rhythmStep.string, value: binding(\.step))
                 minutes(SettingsText.rhythmMaximum.string, value: binding(\.maximum),

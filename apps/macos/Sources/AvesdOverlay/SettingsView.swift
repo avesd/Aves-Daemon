@@ -69,23 +69,6 @@ struct SettingsHeading: View {
     }
 }
 
-struct SettingsRow<Content: View>: View {
-    let label: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text(label)
-                Spacer(minLength: 8)
-                content()
-            }
-            .padding(.vertical, 12)
-            Divider()
-        }
-    }
-}
-
 struct SettingsView: View {
     let environment: AppEnvironment
     @ObservedObject var region: EventRegion
@@ -203,11 +186,8 @@ struct SettingsView: View {
     private var maintenanceSettings: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(SettingsText.cacheHeading.string).font(.headline)
-            SettingsRow(label: SettingsText.cachePreload.string) {
-                Toggle(SettingsText.cachePreload.string, isOn: $preferences.preloadLogos)
-                    .labelsHidden().toggleStyle(.switch)
-                    .onChange(of: preferences.preloadLogos, perform: changePrefetch)
-            }
+            SettingsToggleRow(label: SettingsText.cachePreload.string, isOn: $preferences.preloadLogos)
+                .onChange(of: preferences.preloadLogos, perform: changePrefetch)
             SettingsRow(label: SettingsText.cacheLocal.string) {
                 Text(cacheDescription).foregroundStyle(.secondary)
                 Button(SettingsText.cacheClear.string) {
