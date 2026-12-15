@@ -1,13 +1,13 @@
 {
-  "originHash" : "4906d28a8b9b025959234ae89af7c0654d5041be031228a1784105ee22460d79",
+  "originHash" : "8e8902abe4f2e1e3d5ef764534b3ac70119e5a7d4b0d396363d495c319f4b97b",
   "pins" : [
     {
       "identity" : "posthog-ios",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/PostHog/posthog-ios.git",
       "state" : {
-        "revision" : "0636edc3b7caccb3a1fb66b0f87fff90ffa3feac",
-        "version" : "4.5.5"
+        "revision" : "3309b8150fc532bb10a953045c53951715aa9ee4",
+        "version" : "4.5.8"
       }
     }
   ],

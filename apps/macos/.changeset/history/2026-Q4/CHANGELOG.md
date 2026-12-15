@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Share settings row layout and switch presentation across macOS preferences.
+  Change intent: `change-8378e269-908b-4a0f-b366-557ebcff2628` (patch).
+
 ## 0.4.0
 
 - Try the new Windows x64 and Linux x64 desktop previews. Extract the archive and run the client from a terminal with --preview for an offline flight. Omit --preview for live playback. One live client can run per user state directory.
