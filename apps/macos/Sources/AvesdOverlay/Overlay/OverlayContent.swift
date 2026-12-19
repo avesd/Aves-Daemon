@@ -69,7 +69,7 @@ struct OverlayPresentation: Decodable {
         case rainReading(intensity: Intensity, previous: Bool)
         case sunriseSame(daylightMinutes: Int?)
         case sunriseEarlier(minutes: Int, daylightMinutes: Int?), sunriseLater(minutes: Int, daylightMinutes: Int?)
-        case bridgeLift(reason: BridgeLiftReason?, vessel: String?, direction: String?)
+        case bridgeLift(identifier: String?, reason: BridgeLiftReason?, vessel: String?, direction: String?)
         case highToFalling(nextTide: TidePrediction?), lowToRising(nextTide: TidePrediction?)
         case lastTrain(line: String, destination: String, nextFirstInSeconds: Int?)
     }

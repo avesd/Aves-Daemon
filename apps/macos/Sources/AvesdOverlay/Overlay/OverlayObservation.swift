@@ -21,7 +21,11 @@ extension OverlayFormatting {
         var content = OverlayContent()
         content.isObservation = true
         content.headline = place.localName ?? place.place
-        content.title = place.place
+        if case .bridgeLift(let identifier?, _, _, _) = change {
+            content.title = "\(identifier) · \(place.place)"
+        } else {
+            content.title = place.place
+        }
         content.icon = details.icon
         content.secondary = details.summary
         if let clock {
@@ -30,7 +34,7 @@ extension OverlayFormatting {
             let time = date.formatted(timeStyle.timeZone(.specificName(.short)))
             let timeLabel = place.timeZone == "UTC" ? OverlayText.timeUtc : OverlayText.timeLocal
             content.rows.append((text(timeLabel), time))
-            content.accessibility = text(OverlayText.observationSpoken(place.place, details.spokenDetail ?? details.detail, time))
+            content.accessibility = text(OverlayText.observationSpoken(content.title, details.spokenDetail ?? details.detail, time))
         } else {
             content.accessibility = text(OverlayText.rainSpoken(place.place))
         }
@@ -60,7 +64,7 @@ extension OverlayFormatting {
             return sunrise(OverlayText.sunriseEarlier(minutes), daylight: daylight)
         case .sunriseLater(let minutes, let daylight):
             return sunrise(OverlayText.sunriseLater(minutes), daylight: daylight)
-        case .bridgeLift(let reason, let vessel, let direction):
+        case .bridgeLift(_, let reason, let vessel, let direction):
             return bridge(reason: reason, vessel: vessel, direction: direction)
         case .highToFalling(let next):
             return tide(summary: OverlayText.tideHighSummary, detail: OverlayText.tideHighDetail,

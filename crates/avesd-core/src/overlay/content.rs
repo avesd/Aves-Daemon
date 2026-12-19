@@ -70,6 +70,7 @@ pub enum Change<'a> {
         daylight_minutes: Option<u16>,
     },
     BridgeLift {
+        identifier: Option<&'a str>,
         reason: Option<BridgeLiftReason<'a>>,
         vessel: Option<&'a str>,
         direction: Option<&'a str>,
@@ -241,7 +242,9 @@ impl<'a> Change<'a> {
         } else {
             Some(BridgeLiftReason::Reported { text: reason })
         };
+        let name = bridge.bridge.trim();
         Self::BridgeLift {
+            identifier: (!name.is_empty() && !bridge.place.place.contains(name)).then_some(name),
             reason,
             vessel,
             direction: bridge.direction.as_deref(),

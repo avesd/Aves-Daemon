@@ -207,10 +207,14 @@ impl Text {
                         "Sunrise"
                     }
                     Change::BridgeLift {
+                        identifier,
                         reason,
                         vessel,
                         direction,
                     } => {
+                        if let Some(name) = identifier {
+                            text.title = format!("{name} · {}", place.place);
+                        }
                         if let Some(reason) = reason {
                             let value = match reason {
                                 BridgeLiftReason::RiverTraffic {} => "River traffic",
