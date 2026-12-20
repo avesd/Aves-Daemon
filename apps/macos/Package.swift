@@ -27,7 +27,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     products: [.executable(name: "avesd-mcp", targets: ["AvesdMCP"])],
-    dependencies: [.package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.5.8")],
+    dependencies: [.package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.6.1")],
     targets: updaterTargets + [
         .plugin(name: "CompileLocalizations", capability: .buildTool()),
         .target(name: "AvesdEnvironment", resources: [.embedInCode("channels.json")], plugins: ["CompileLocalizations"]),

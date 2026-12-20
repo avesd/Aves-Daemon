@@ -98,3 +98,11 @@
     - change-8378e269-908b-4a0f-b366-557ebcff2628
   digests:
     change-8378e269-908b-4a0f-b366-557ebcff2628: 308f49db9528f8df531be6771e9171b7c9454a362f71b77de57e81fe18c9e180
+0.5.0:
+  kind: deployment
+  previousVersion: 0.4.1
+  bump: minor
+  intents:
+    - change-e38c1e0e-75e1-4b4f-a677-09703d8f9665
+  digests:
+    change-e38c1e0e-75e1-4b4f-a677-09703d8f9665: bb4242da3b8c698ec44fe1c577abcf2f74b09fbacc87c1c66d2e175c5615675a

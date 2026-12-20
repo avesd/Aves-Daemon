@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Show and announce the bridge identifier when the location alone does not identify the bridge.
+  Change intent: `change-e38c1e0e-75e1-4b4f-a677-09703d8f9665` (minor).
+
 ## 0.4.1
 
 - Share settings row layout and switch presentation across macOS preferences.
