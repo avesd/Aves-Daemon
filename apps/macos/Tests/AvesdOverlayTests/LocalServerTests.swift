@@ -38,6 +38,40 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
 }
 
 @MainActor
+@Test func scriptExpiryRejectsCalendarRolloverBeforeEnqueueOrPlayback() async throws {
+    try await withDefaults { defaults in
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
+        var deadlines: [TimeInterval?] = []
+        let agents = AgentAccess(defaults: defaults, directory: directory.appending(path: "agents"))
+        let server = LocalMurmurServer(port: 0, events: events, agents: agents, credential: { _ in "key" },
+                                       allowsTrigger: { true }, trigger: { _, _, deadline in
+            deadlines.append(deadline)
+            return .unavailable
+        }, onReady: {})
+        defer { server.stop() }
+        let base = try await start(server)
+        func body(_ date: String) -> Data {
+            Data(#"{"id":"expiry","kind":"note","occurred_at":"2026-01-01T12:00:00Z","expires_at":"\#(date)","data":{"summary":"Deadline"}}"#.utf8)
+        }
+        let valid = body("2096-02-29T00:15:00.125+01:00")
+        let put = "/v1/events/expiry"
+        #expect(try await request(base, put, method: "PUT", token: "key", body: valid).code == 201)
+        for stamp in ["2095-02-29T12:00:00Z", "2096-04-31T12:00:00Z", "2096-03-01T25:00:00Z",
+                      "2096-03-01T12:00:00Zextra", "2096-03-01T12:00:00+12:60", "2001-01-01T00:00:00Z"] {
+            #expect(try await request(base, put, method: "PUT", token: "key", body: body(stamp)).code == 422)
+            #expect(try await request(base, "/v1/trigger", method: "POST", token: "key", body: body(stamp)).code == 422)
+        }
+        #expect(deadlines.isEmpty)
+        #expect(try await events.candidate(excluding: []) == valid)
+        #expect(try await request(base, "/v1/trigger", method: "POST", token: "key", body: valid).code == 503)
+        let expected = try Date("2096-02-28T23:15:00Z", strategy: .iso8601).timeIntervalSince1970
+        #expect(deadlines == [expected + 0.125])
+    }
+}
+
+@MainActor
 @Test func localServerPreparesPollsAndTriggersThroughLoopback() async throws {
     try await withDefaults { defaults in
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -278,19 +312,25 @@ private func start(_ listener: LoopbackHTTPListener) async throws -> UInt16 {
             try input.fileHandleForWriting.write(contentsOf: Data((message + "\n").utf8))
             return try await nextReply()
         }
-        let initReply = try await exchange(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"test","version":"1"},"capabilities":{}}}"#)
-        #expect((initReply["result"] as? [String: Any])?["protocolVersion"] as? String == "2025-11-25")
-        try input.fileHandleForWriting.write(contentsOf: Data("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n".utf8))
-        let listing = try await exchange(#"{"jsonrpc":"2.0","id":"list","method":"tools/list"}"#)
+        let missing = try await exchange(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
+        #expect((missing["error"] as? [String: Any])?["code"] as? Int == -32602)
+        let unsupported = try await exchange(#"{"jsonrpc":"2.0","id":2,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"unsupported","io.modelcontextprotocol/clientCapabilities":{}}}}"#)
+        #expect((unsupported["error"] as? [String: Any])?["code"] as? Int == -32022)
+        let meta = #"{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"}}"#
+        let reply = try await exchange(#"{"jsonrpc":"2.0","id":4,"method":"server/discover","params":{"_meta":\#(meta)}}"#)
+        let discovery = try #require(reply["result"] as? [String: Any])
+        #expect(discovery["supportedVersions"] as? [String] == ["2026-07-28"])
+        #expect(discovery["resultType"] as? String == "complete" && discovery["ttlMs"] is Int && discovery["cacheScope"] as? String == "public")
+        let listing = try await exchange(#"{"jsonrpc":"2.0","id":"list","method":"tools/list","params":{"_meta":\#(meta)}}"#)
         let tools = (listing["result"] as? [String: Any])?["tools"] as? [[String: Any]]
         #expect(tools?.compactMap { $0["name"] as? String } == ["show_note"])
-        let pings = Data((#"{"jsonrpc":"2.0","id":20,"method":"ping"}"# + "\n" +
-                          #"{"jsonrpc":"2.0","id":21,"method":"ping"}"# + "\n").utf8)
+        let pings = Data((#"{"jsonrpc":"2.0","id":20,"method":"ping","params":{"_meta":\#(meta)}}"# + "\n" +
+                          #"{"jsonrpc":"2.0","id":21,"method":"ping","params":{"_meta":\#(meta)}}"# + "\n").utf8)
         try input.fileHandleForWriting.write(contentsOf: pings.prefix(15))
         try input.fileHandleForWriting.write(contentsOf: pings.dropFirst(15))
         #expect(try await nextReply()["id"] as? Int == 20)
         #expect(try await nextReply()["id"] as? Int == 21)
-        let call = #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"show_note","arguments":{"summary":"Tests finished","detail":"All passed."}}}"#
+        let call = #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"_meta":\#(meta),"name":"show_note","arguments":{"summary":"Tests finished","detail":"All passed."}}}"#
         func callNote() async throws -> (failed: Bool, text: String) {
             let response = try await exchange(call)
             guard let result = response["result"] as? [String: Any], let failed = result["isError"] as? Bool,
@@ -344,9 +384,6 @@ private func start(_ listener: LoopbackHTTPListener) async throws -> UInt16 {
             #expect(try await request(base, route, method: "POST", authorization: otherAuth, body: otherNote).code == 200)
         }
         #expect(headlines == ["Tests finished", "Tests finished", "Tests finished", "Private note"])
-        let modern = try await exchange(#"{"jsonrpc":"2.0","id":4,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"}}}}"#)
-        let discovery = try #require(modern["result"] as? [String: Any])
-        #expect(discovery["resultType"] as? String == "complete" && discovery["ttlMs"] is Int && discovery["cacheScope"] as? String == "public")
         try input.fileHandleForWriting.close()
         let deadline = ContinuousClock.now + .seconds(3)
         while helper.isRunning && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }

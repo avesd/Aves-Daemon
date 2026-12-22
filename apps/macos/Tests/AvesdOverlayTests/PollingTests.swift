@@ -27,8 +27,10 @@ private final class RecordingHistoryDefaults: UserDefaults {
     defer { defaults.removePersistentDomain(forName: suite) }
     let recent = Date()
     let expired = recent.addingTimeInterval(-4 * 60 * 60)
-    defaults.set(["keep": recent, "old": expired], forKey: "recentlyPlayedEvents")
-    defaults.set(["past": ["old": expired], "active": ["keep": recent]], forKey: "playedEventsBySource")
+    let encoder = PropertyListEncoder()
+    let keep = Data("keep".utf8), old = Data("old".utf8)
+    defaults.set(try encoder.encode([keep: recent, old: expired]), forKey: "recentlyPlayedEvents")
+    defaults.set(try encoder.encode(["past": [old: expired], "active": [keep: recent]]), forKey: "playedEventsBySource")
     defaults.writes.removeAll()
 
     let source = MurmurSource(name: "Empty", address: "https://empty.test/event", mode: .fixed)
@@ -65,7 +67,7 @@ private final class RecordingHistoryDefaults: UserDefaults {
         source.name = "Renamed"
         preferences.saveSource(source)
         #expect(preferences.sources[0].id == source.id)
-        for path in ["/b", "/b?stream=2"] {
+        for path in ["/b", "/b?stream=2", "/caf\u{E9}", "/cafe\u{301}"] {
             let previous = source.id
             source.address = "https://feed.test" + path
             preferences.saveSource(source)
@@ -461,9 +463,11 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
         known["recent+ID"] = now.addingTimeInterval(-1)
         known[boundary] = now.addingTimeInterval(-2)
         known[tooLong] = now
-        defaults.set(["\(source.id)/https/history.test/-1": known], forKey: "playedEventsBySource")
+        let encoder = PropertyListEncoder()
+        let history = Dictionary(uniqueKeysWithValues: known.map { (Data($0.key.utf8), $0.value) })
+        defaults.set(try encoder.encode(["\(source.id)/https/history.test/-1": history]), forKey: "playedEventsBySource")
         let omitted = try #require(historyIDs.last)
-        defaults.set([omitted: now], forKey: "recentlyPlayedEvents")
+        defaults.set(try encoder.encode([Data(omitted.utf8): now]), forKey: "recentlyPlayedEvents")
 
         let feeds = Feeds()
         let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
@@ -552,18 +556,13 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
 }
 
 @MainActor
-@Test(arguments: [false, true])
-func byteDistinctNotesSurvivePollingTriggersAndRestart(legacyHistory: Bool) async throws {
+@Test
+func byteDistinctNotesSurvivePollingTriggersAndRestart() async throws {
     try await withDefaults { defaults in
         let composed = "\u{e9}", decomposed = "e\u{301}"
         let first = Data(composed.utf8), second = Data(decomposed.utf8)
         let url = URL(string: "http://127.0.0.1:28375")!
         let scope = PollDestination(id: MurmurSource.local.id, url: url, isLocal: true).historyScope
-        if legacyHistory {
-            let prior = Date()
-            defaults.set([decomposed: prior], forKey: "recentlyPlayedEvents")
-            defaults.set([scope: [decomposed: prior]], forKey: "playedEventsBySource")
-        }
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = LocalEventStore(url: directory.appending(path: "events.sqlite"))
@@ -579,7 +578,7 @@ func byteDistinctNotesSurvivePollingTriggersAndRestart(legacyHistory: Bool) asyn
                 return PreparedPlayback { $0(.shown) }
             }
         }
-        #expect(shown == (legacyHistory ? [first] : [first, second]))
+        #expect(shown == [first, second])
         let saved = PlaybackHistory(defaults: defaults)
         #expect(Set(saved.playedIDs(from: scope).map { Data($0.utf8) }) == [first, second])
         let restarted = EventPolling(defaults: defaults, localServerURL: url, localEvents: store)

@@ -97,6 +97,7 @@ struct Cutout {
     pixmap: Pixmap,
     gc: Gcontext,
     mask: Image<'static>,
+    visible: bool,
 }
 
 impl Cutout {
@@ -121,11 +122,13 @@ impl Cutout {
         Ok(Some(Self {
             pixmap,
             gc,
+            visible: false,
             mask: Image::allocate_native(w, h, 1, conn.setup())?,
         }))
     }
 
-    fn update(&mut self, conn: &RustConnection, window: Window, frame: &[u8]) -> Result<()> {
+    fn update_mask(&mut self, frame: &[u8]) {
+        self.visible = false;
         self.mask.data_mut().fill(0);
         for (y, row) in frame
             .chunks_exact(usize::from(self.mask.width()) * 4)
@@ -133,13 +136,40 @@ impl Cutout {
         {
             for (x, pixel) in row.chunks_exact(4).enumerate() {
                 if pixel[3] >= 64 {
+                    self.visible = true;
                     self.mask.put_pixel(x as u16, y as u16, 1);
                 }
             }
         }
+    }
+
+    fn update(&mut self, conn: &RustConnection, window: Window, frame: &[u8]) -> Result<()> {
+        self.update_mask(frame);
         self.mask.put(conn, self.pixmap, self.gc, 0, 0)?;
         conn.shape_mask(SO::SET, SK::BOUNDING, window, 0, 0, self.pixmap)?;
         Ok(())
+    }
+}
+
+#[test]
+fn cutout_tracks_the_pixels_left_on_expose() {
+    let mut cutout = Cutout {
+        pixmap: 0,
+        gc: 0,
+        mask: Image::allocate(
+            2,
+            1,
+            ScanlinePad::Pad8,
+            1,
+            BitsPerPixel::B1,
+            x11rb::image::ImageOrder::LsbFirst,
+        ),
+        visible: false,
+    };
+    for alpha in [0, 1, 63, 64, 0] {
+        cutout.update_mask(&[0, 0, 0, alpha, 0, 0, 0, 0]);
+        assert_eq!(cutout.visible, alpha >= 64);
+        assert_eq!(cutout.mask.get_pixel(0, 0), u32::from(alpha >= 64));
     }
 }
 
@@ -298,7 +328,9 @@ pub(crate) fn show(session: &mut Session) -> Result<()> {
         if redraw {
             conn.copy_area(back, window, gc, 0, 0, 0, 0, w, h)?;
             conn.flush()?;
-            session.submitted()?;
+            if cutout.as_ref().is_none_or(|mask| mask.visible) {
+                session.submitted()?;
+            }
         }
         thread::sleep(Duration::from_millis(16).saturating_sub(start.elapsed()));
     }

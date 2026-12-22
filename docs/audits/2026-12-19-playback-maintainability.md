@@ -2,7 +2,7 @@
 
 ## Summary
 
-Aves Daemon (`aves-dashboard`) has two confirmed P3 defects. A macOS feed change can retain supplier history across distinct URL paths. A Linux X11 client can count a fully masked frame as visible. One decision about macOS playback and three optional improvements concern state ownership, extending renderers and the division of responsibilities between polling and presentation.
+One decision about macOS playback and three optional improvements remain for playback ownership and renderer coverage.
 
 ## Scope and Method
 
@@ -16,26 +16,6 @@ The local worktree at `3db7fa9` contained 213 tracked and eligible untracked fil
 | Delivery and tooling | 27 | Make targets, manifests, toolchain, pin maintenance, generated brand, packaging, versions, ledger recovery, CI and publication |
 
 Applied the [desktop contract](../../README.md#L79-L96), [macOS source rules](../../apps/macos/README.md#L131), [illustration guidance](../design.md#L39) and [release rules](../macos-release.md#L3-L8). Compared the earlier local playback audit covering history ownership, partial rain and sunrise. Those cases have separate guards in the current code. Installed dependencies, generated build output and ignored backup files are outside the inventory. No changes were made to clients, releases or Git state.
-
-## Findings
-
-### AUDIT-001 - Distinct feed paths can keep the previous supplier's history
-
-- **Class** `defect`
-- **Severity and confidence** P3, high. Requires a same-origin address edit where Unicode encodings differ but Swift strings compare equal.
-- **Evidence** [History isolation contract](../../apps/macos/README.md#L131), [source editing](../../apps/macos/Sources/AvesdOverlay/SourceSettings.swift#L104-L108), [save action](../../apps/macos/Sources/AvesdOverlay/SourceSettings.swift#L150-L155), [UUID rotation](../../apps/macos/Sources/AvesdOverlay/DaemonPreferences.swift#L76-L86), [URL and history keys](../../apps/macos/Sources/AvesdOverlay/Polling/MurmurSource.swift#L28-L53), [supplier lookup](../../apps/macos/Sources/AvesdOverlay/Polling/EventPolling.swift#L173-L176), [request construction](../../apps/macos/Sources/AvesdOverlay/Polling/MurmurHTTPClient.swift#L8-L10).
-- **Decision boundary** Editing an address or mode must start a fresh supplier history. A name or position change should preserve it. The path and query are absent from the history key, so a change of UUID is the only separator between two feeds on the same origin.
-- **Behavior and impact** Save a fixed feed ending in a composed accented letter, play an event, then replace that path with its decomposed spelling. Swift compares the saved addresses as equal, while Foundation creates two distinct percent-encoded paths. The old UUID survives persistence. The [source observer](../../apps/macos/Sources/AvesdOverlay/OverlayApp.swift#L93-L106) can also suppress the edit. On the next poll the new endpoint can receive the previous supplier's IDs until the three-hour entries expire. A restart preserves the mismatch. This matters for servers that distinguish the encoded paths.
-- **Remediation** Compare the trimmed address by UTF-8 bytes when deciding whether to replace the UUID. Keep the existing mode check. Extend the [endpoint replacement test](../../apps/macos/Tests/AvesdOverlayTests/PollingTests.swift#L60-L76) with a composed and decomposed path, a query edit and a restart. Require an empty supplier list at the new destination and retain the global replay guard and rename behavior.
-
-### AUDIT-002 - The X11 binary mask can hide the frame that commits playback
-
-- **Class** `defect`
-- **Severity and confidence** P3, high for the mismatch. The lost replay requires interruption during a short opening interval on an X11 server without a compositor.
-- **Evidence** [First visible frame rule](../../README.md#L89-L96), [Linux fallback](../../apps/linux/README.md#L16-L21), [mask selection](../../apps/linux/src/x11.rs#L110-L116), [mask threshold](../../apps/linux/src/x11.rs#L128-L142), [redraw and submission](../../apps/linux/src/x11.rs#L278-L302), [pending history](../../apps/desktop/src/lib.rs#L111-L119), [pixel predicate](../../apps/desktop/src/card.rs#L63-L65), [persistence and repeat suppression](../../apps/desktop/src/feed.rs#L52-L80).
-- **Decision boundary** A successful live submission should count only when some pixels can be displayed. The X11 fallback applies an additional visibility decision after rasterization.
-- **Behavior and impact** The cutout discards every pixel below alpha 64. After flushing a frame, the shared session removes its pending record if any source pixel has nonzero alpha. A normal fade can satisfy the latter condition while the entire window is clipped. Stopping the client at that point leaves a persistent played ID even though no visible frame was submitted. Reopening the live client suppresses the event for up to three hours. Composited X11, XWayland and offline previews do not use this combination of mask and live history.
-- **Remediation** Track whether any bit survived while constructing the mask. Preserve that result with the current back buffer across exposure redraws and withhold the submission callback until the mask admits pixels. Keep the shared check for hosts without a mask. Test alpha values 0, 1, 63 and 64, a repeated redraw and interruption before visibility. Expect exactly one history write after the first qualifying submission.
 
 ## Decision Notes
 
@@ -67,17 +47,6 @@ When adding a variant that deliberately leaves its icon empty, add a fixture exp
 
 ## Verification Record
 
-- `make validate` passed with offline Cargo, cached pinned Swift dependencies, automatic resolution and updates disabled, and service fixtures supplied. Five Node checks, 13 Rust tests and 35 Swift tests passed, including local loopback and interrupted release recovery. Swift warned about the deprecated skip-update flag and two ignored backup files.
-- A separate Swift probe used the source preference, destination, history and query code with in-memory defaults, omitting display-only localization. After a save and reload it produced `/caf%C3%A9` followed by `/cafe%CC%81?played=sample` with the same UUID. A different ASCII path rotated the UUID and produced empty feedback. No network request was sent.
-- A temporary copy of the Rust desktop tests added one probe using the actual rasterizer and history file. At scale 1, seed 42 and normal motion, the last-train fixture had maximum alpha 0 at startup and 6, 18 and 38 at approximately 16, 32 and 48 ms. History existed from the 16 ms sample. The first sampled frame to pass the X11 threshold had alpha 116 at 96 ms. The bridge fixture also wrote history below threshold. The mask predicate was evaluated against frame bytes. No X server was used.
 - Compared renderer cases with the header, checked 17 preview names against fixtures and localization keys, and checked the nine public event examples against the service. Native Linux, Windows and interactive macOS presentation, external links, signing and publication were outside runtime verification.
-
-## Suggested Remediation Order
-
-1. `AUDIT-001` - Restore supplier isolation where address changes are saved.
-2. `AUDIT-002` - Commit playback only after a qualifying X11 submission.
-
-## Follow-up Checklist
-
-- [ ] `AUDIT-001` - Distinct encoded feed paths have separate supplier histories after reload. Renames preserve the original history.
-- [ ] `AUDIT-002` - An empty X11 mask leaves the ID pending across redraws. The first visible submission commits it once.
+- `make validate` passed on macOS. The X11 mask test ran separately against
+  the local Rust dependencies without a live X server.

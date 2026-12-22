@@ -168,21 +168,21 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
 }
 
 @MainActor
-@Test func migratedSourceUsesLocalizedNameUntilRenamed() async throws {
+@Test func fixedSourceUsesLocalizedNameUntilRenamed() async throws {
     try await withDefaults { defaults in
-        let address = "https://example.test/legacy"
-        defaults.set(address, forKey: "eventPollingURL")
+        let address = "https://example.test/notes"
         let preferences = DaemonPreferences(defaults: defaults)
+        preferences.sources = [MurmurSource(name: nil, address: address, mode: .fixed)]
         let source = try #require(preferences.sources.first)
         #expect(source.mode == .fixed && source.address == address && source.enabled)
         preferences.sources[0].address = "https://example.test/changed"
         let reloaded = DaemonPreferences(defaults: defaults)
-        let migrated = try #require(reloaded.sources.first)
+        let saved = try #require(reloaded.sources.first)
         let zh = CatalogText.bundle(for: ["zh-CN"])
         let es = CatalogText.bundle(for: ["es-MX"])
-        #expect(migrated.id == source.id && migrated.name == nil)
-        #expect(migrated.displayName(in: zh) == "自定义 Murmur")
-        #expect(migrated.displayName(in: es) == "Murmur personalizado")
+        #expect(saved.id == source.id && saved.name == nil)
+        #expect(saved.displayName(in: zh) == "自定义 Murmur")
+        #expect(saved.displayName(in: es) == "Murmur personalizado")
 
         reloaded.sources[0].name = "Custom Murmur"
         let named = try #require(DaemonPreferences(defaults: defaults).sources.first)

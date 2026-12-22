@@ -198,6 +198,23 @@ private struct ScriptEvent {
     let id: String
     let expires: Date?
 
+    private static func deadline(_ value: String) -> Date? {
+        // Validate the local calendar before converting the supplied offset to UTC.
+        let format = #/([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?([Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])/#
+        guard let match = value.wholeMatch(of: format) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let parts = DateComponents(year: Int(match.1), month: Int(match.2), day: Int(match.3),
+                                   hour: Int(match.4), minute: Int(match.5), second: Int(match.6))
+        guard parts.isValidDate(in: calendar), let local = calendar.date(from: parts) else { return nil }
+        let fraction = match.7.flatMap { Double($0) } ?? 0
+        let zone = match.8
+        if zone.count == 1 { return local.addingTimeInterval(fraction) }
+        guard let hours = Int(zone.dropFirst().prefix(2)), let minutes = Int(zone.suffix(2)) else { return nil }
+        let offset = (hours * 3600 + minutes * 60) * (zone.first == "-" ? -1 : 1)
+        return local.addingTimeInterval(fraction - Double(offset))
+    }
+
     init(body: Data) throws(Invalid) {
         struct Envelope: Decodable {
             let id: String
@@ -210,9 +227,7 @@ private struct ScriptEvent {
         }
         id = event.id
         if let timestamp = event.expires_at {
-            let date = (try? Date(timestamp, strategy: .iso8601)) ??
-                (try? Date(timestamp, strategy: .iso8601.time(includingFractionalSeconds: true)))
-            guard let date else { throw .expiry }
+            guard let date = Self.deadline(timestamp) else { throw .expiry }
             guard date > .now else { throw .expired }
             expires = date
         } else {

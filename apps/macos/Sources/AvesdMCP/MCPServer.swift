@@ -4,8 +4,7 @@ import Foundation
 @MainActor
 final class MCPServer {
     private typealias Object = [String: Any]
-    private static let modernVersion = "2026-07-28"
-    private static let legacyVersions = ["2025-11-25", "2025-06-18", "2024-11-05"]
+    private static let protocolVersion = "2026-07-28"
     private static let tool: Object = [
         "name": "show_note",
         "description": "Show a brief note at the edge of the user's Mac screen. Use when the user wants a reminder or task result.",
@@ -15,7 +14,6 @@ final class MCPServer {
     ]
     private let client: DaemonClient
     private let info: [String: String]
-    private var initialized = false
     private var pending: [AnyHashable: Task<Void, Never>] = [:]
 
     init(client: DaemonClient, version: String) {
@@ -38,44 +36,27 @@ final class MCPServer {
         }
         guard let id = Self.requestID(rawID) else { failure(NSNull(), -32600, "Invalid request ID"); return }
         guard request["params"] == nil || request["params"] is Object else { failure(id, -32602, "Expected object parameters"); return }
-        let meta = params["_meta"] as? Object
-        let revision = meta?["io.modelcontextprotocol/protocolVersion"] as? String
-        let modern = revision != nil
-        if !modern && (method == "server/discover" || meta?["io.modelcontextprotocol/clientCapabilities"] != nil) {
+        guard let meta = params["_meta"] as? Object,
+              let revision = meta["io.modelcontextprotocol/protocolVersion"] as? String else {
             failure(id, -32602, "Missing protocol version"); return
         }
-        if let revision, revision != Self.modernVersion {
+        guard revision == Self.protocolVersion else {
             failure(id, -32022, "Unsupported protocol version",
-                    data: ["requested": revision, "supported": [Self.modernVersion] + Self.legacyVersions])
+                    data: ["requested": revision, "supported": [Self.protocolVersion]])
             return
         }
-        if modern && !(meta?["io.modelcontextprotocol/clientCapabilities"] is Object) {
+        guard meta["io.modelcontextprotocol/clientCapabilities"] is Object else {
             failure(id, -32602, "Missing client capabilities"); return
         }
-        let capabilities: Object = ["tools": Object()]
         switch method {
-        case "server/discover" where modern:
-            success(id, ["supportedVersions": [Self.modernVersion] + Self.legacyVersions,
-                         "capabilities": capabilities, "ttlMs": 300_000, "cacheScope": "public"], modern: true)
-        case "initialize" where !modern:
-            guard let requested = params["protocolVersion"] as? String, params["capabilities"] is Object,
-                  params["clientInfo"] is Object else { failure(id, -32602, "Invalid initialization parameters"); return }
-            initialized = true
-            let revision = Self.legacyVersions.contains(requested) ? requested : Self.legacyVersions[0]
-            success(id, ["protocolVersion": revision, "capabilities": capabilities, "serverInfo": info], modern: false)
-        case "ping": success(id, [:], modern: modern)
-        case "tools/list", "tools/call":
-            guard modern || initialized else { failure(id, -32600, "Initialize the MCP connection first"); return }
-            if method == "tools/list" {
-                var result: Object = ["tools": [Self.tool]]
-                if modern {
-                    result["ttlMs"] = 300_000
-                    result["cacheScope"] = "public"
-                }
-                success(id, result, modern: modern)
-                return
-            }
-            call(id, params: params, modern: modern)
+        case "server/discover":
+            success(id, ["supportedVersions": [Self.protocolVersion], "capabilities": ["tools": Object()],
+                         "ttlMs": 300_000, "cacheScope": "public"])
+        case "ping": success(id, [:])
+        case "tools/list":
+            success(id, ["tools": [Self.tool], "ttlMs": 300_000, "cacheScope": "public"])
+        case "tools/call":
+            call(id, params: params)
         default: failure(id, -32601, "Method not found")
         }
     }
@@ -86,41 +67,39 @@ final class MCPServer {
 
     func oversizedMessage() { failure(NSNull(), -32600, "Message is too large") }
 
-    private func call(_ id: AnyHashable, params: Object, modern: Bool) {
+    private func call(_ id: AnyHashable, params: Object) {
         guard params["name"] as? String == "show_note" else { failure(id, -32602, "Unknown tool"); return }
         guard let args = params["arguments"] as? Object, args.keys.allSatisfy({ $0 == "summary" || $0 == "detail" }),
               let summary = args["summary"] as? String, args["detail"] == nil || args["detail"] is String else {
-            toolResult(id, "Expected a summary string and optional detail string.", error: true, modern: modern); return
+            toolResult(id, "Expected a summary string and optional detail string.", error: true); return
         }
         let note = AgentNote(summary: summary, detail: args["detail"] as? String)
         guard note.isValid else {
-            toolResult(id, AgentDeliveryError.invalidNote.localizedDescription, error: true, modern: modern)
+            toolResult(id, AgentDeliveryError.invalidNote.localizedDescription, error: true)
             return
         }
         guard pending[id] == nil else { failure(id, -32600, "Duplicate request ID"); return }
-        guard pending.count < 32 else { toolResult(id, "Too many pending notes.", error: true, modern: modern); return }
+        guard pending.count < 32 else { toolResult(id, "Too many pending notes.", error: true); return }
         pending[id] = Task {
             defer { pending.removeValue(forKey: id) }
             guard !Task.isCancelled else { return }
             do {
                 let message = try await client.show(note)
-                if !Task.isCancelled { toolResult(id, message, error: false, modern: modern) }
+                if !Task.isCancelled { toolResult(id, message, error: false) }
             } catch {
-                if !Task.isCancelled { toolResult(id, error.localizedDescription, error: true, modern: modern) }
+                if !Task.isCancelled { toolResult(id, error.localizedDescription, error: true) }
             }
         }
     }
 
-    private func toolResult(_ id: AnyHashable, _ text: String, error: Bool, modern: Bool) {
-        success(id, ["content": [["type": "text", "text": text]], "isError": error], modern: modern)
+    private func toolResult(_ id: AnyHashable, _ text: String, error: Bool) {
+        success(id, ["content": [["type": "text", "text": text]], "isError": error])
     }
 
-    private func success(_ id: AnyHashable, _ fields: Object, modern: Bool) {
+    private func success(_ id: AnyHashable, _ fields: Object) {
         var result = fields
-        if modern {
-            result["resultType"] = "complete"
-            result["_meta"] = ["io.modelcontextprotocol/serverInfo": info]
-        }
+        result["resultType"] = "complete"
+        result["_meta"] = ["io.modelcontextprotocol/serverInfo": info]
         write(["jsonrpc": "2.0", "id": id.base, "result": result])
     }
 

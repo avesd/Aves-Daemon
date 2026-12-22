@@ -60,11 +60,7 @@ final class DaemonPreferences: ObservableObject {
         if let stored = defaults.data(forKey: "murmurSources") {
             sources = (try? JSONDecoder().decode([MurmurSource].self, from: stored)) ?? []
         } else {
-            if let legacy = defaults.string(forKey: "eventPollingURL") {
-                sources = [MurmurSource(name: nil, address: legacy, mode: .fixed)]
-            } else {
-                sources = [.official]
-            }
+            sources = [.official]
             persist(sources, key: "murmurSources")
         }
     }
@@ -80,7 +76,7 @@ final class DaemonPreferences: ObservableObject {
         }
         let previous = sources[index]
         var saved = source
-        if previous.address != source.address || previous.mode != source.mode {
+        if !previous.address.utf8.elementsEqual(source.address.utf8) || previous.mode != source.mode {
             saved.id = UUID()
         }
         sources[index] = saved

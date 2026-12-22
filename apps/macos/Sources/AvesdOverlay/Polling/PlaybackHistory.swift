@@ -18,16 +18,12 @@ final class PlaybackHistory {
     init(defaults: UserDefaults) {
         self.defaults = defaults
         let decoder = PropertyListDecoder()
-        let playedKey = "recentlyPlayedEvents"
-        let sourceKey = "playedEventsBySource"
-        played = (defaults.data(forKey: playedKey).flatMap { try? decoder.decode([Data: Date].self, from: $0) })
-            ?? Self.byteKeys(defaults.dictionary(forKey: playedKey) as? [String: Date] ?? [:])
-        playedBySource = (defaults.data(forKey: sourceKey).flatMap { try? decoder.decode([String: [Data: Date]].self, from: $0) })
-            ?? (defaults.dictionary(forKey: sourceKey) as? [String: [String: Date]] ?? [:]).mapValues(Self.byteKeys)
-    }
-
-    private static func byteKeys(_ legacy: [String: Date]) -> [Data: Date] {
-        Dictionary(uniqueKeysWithValues: legacy.map { (Data($0.key.utf8), $0.value) })
+        played = defaults.data(forKey: "recentlyPlayedEvents").flatMap {
+            try? decoder.decode([Data: Date].self, from: $0)
+        } ?? [:]
+        playedBySource = defaults.data(forKey: "playedEventsBySource").flatMap {
+            try? decoder.decode([String: [Data: Date]].self, from: $0)
+        } ?? [:]
     }
 
     var allPlayedIDs: Set<Data> { Set(played.keys) }

@@ -98,7 +98,7 @@ The macOS app includes a local MCP server at `Contents/Helpers/avesd-mcp`. Its o
 2. Select your client and give the connection a recognizable name. On first setup, the sheet explains when authorization will also enable the local server and immediate display for authorized scripts. You can add connections while access is paused. To resume delivery, turn on agent notes, the local server, and immediate display in Settings.
 3. Choose **Allow and Copy Setup**. For Codex or Claude Code, run the copied user-level setup command in Terminal. For Claude Desktop or another client that reads `mcpServers` JSON, merge the copied server entry into its MCP configuration. Each connection has a stable registration name shown in Settings, so several grants can coexist in one client. Reconnect the client and ask it to use `show_note`.
 
-Existing entries registered under a build channel's earlier name continue to work. When copying setup again, including after moving the app, replace that entry with the one named in Settings.
+The helper requires MCP revision `2026-07-28`. Each request must supply the protocol version and client capabilities in `_meta`. Use `server/discover` to check capabilities. Update the MCP client before reconnecting.
 
 Agent access starts off in every build channel. Turning it off blocks the next call from all agents and keeps their connections for later. **Revoke** invalidates only the selected connection, including calls from an already running helper. The local server and immediate display switches also apply. To stop launching the helper, disable or remove Avesd in the MCP client. It exits when the client closes its standard input.
 
