@@ -85,7 +85,7 @@ struct OverlayPresentation: Decodable {
             content = Self.note(summary: summary, detail: detail, format: format)
         case .observation(let place, let clock, let change):
             content = format.observation(place: place, clock: clock, change: change)
-            weatherPlace = locale.language.languageCode == .chinese ? place.localName ?? place.place : place.place
+            weatherPlace = content.headline
         }
         content.detailLink = detailTarget?.link(weatherPlace: weatherPlace, text: format.text)
         return content

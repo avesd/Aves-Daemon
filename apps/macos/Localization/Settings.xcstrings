@@ -21,6 +21,12 @@
             "state": "translated",
             "value": "Los resúmenes de lluvia usan los pronósticos de [MET Norway](https://www.met.no/en) con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨の情報には、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) に基づき [MET Norway](https://www.met.no/en) の予報を使用しています。"
+          }
         }
       }
     },
@@ -43,6 +49,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una app de la barra de menús que muestra en el borde de la pantalla los aviones que pasan."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上空を通過する航空機を画面の端に表示するメニューバーアプリです。"
           }
         }
       }
@@ -67,6 +79,12 @@
             "state": "translated",
             "value": "Listo"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
         }
       }
     },
@@ -89,6 +107,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acerca de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ について"
           }
         }
       }
@@ -113,6 +137,12 @@
             "state": "translated",
             "value": "Cancelar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
         }
       }
     },
@@ -135,6 +165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
           }
         }
       }
@@ -159,6 +195,12 @@
             "state": "translated",
             "value": "Permitir y copiar configuración"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可して設定をコピー"
+          }
         }
       }
     },
@@ -181,6 +223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cliente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クライアント"
           }
         }
       }
@@ -205,6 +253,12 @@
             "state": "translated",
             "value": "Conectar agente…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントを接続…"
+          }
         }
       }
     },
@@ -227,6 +281,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permite que este cliente muestre una nota breve en el borde de la pantalla. Puedes revocar su acceso aquí en cualquier momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このクライアントが画面の端に短いメモを表示することを許可します。許可はここでいつでも取り消せます。"
           }
         }
       }
@@ -251,6 +311,12 @@
             "state": "translated",
             "value": "Se copió el comando. Ejecútalo en Terminal y vuelve a conectar %@."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定コマンドをコピーしました。ターミナルで実行し、%@ を再接続してください。"
+          }
         }
       }
     },
@@ -273,6 +339,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se copió la configuración. Agrega la entrada del servidor a la configuración MCP de tu cliente y vuelve a conectarlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定をコピーしました。クライアントの MCP 設定にサーバーを追加し、再接続してください。"
           }
         }
       }
@@ -297,6 +369,12 @@
             "state": "translated",
             "value": "Copiar configuración"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定をコピー"
+          }
         }
       }
     },
@@ -319,6 +397,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permitir que los agentes muestren notas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントによるメモの表示を許可"
           }
         }
       }
@@ -343,6 +427,12 @@
             "state": "translated",
             "value": "Al conectar, también se activa el servidor local y se permite que los scripts autorizados muestren eventos de inmediato."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続するとローカルサーバーも有効になり、許可済みのスクリプトがメモをすぐに表示できるようになります。"
+          }
         }
       }
     },
@@ -365,6 +455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre de la conexión"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続名"
           }
         }
       }
@@ -389,6 +485,12 @@
             "state": "translated",
             "value": "Otro cliente MCP (JSON)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他の MCP クライアント（JSON）"
+          }
         }
       }
     },
@@ -411,6 +513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puedes configurar esta conexión ahora. Para recibir notas, activa las notas de agentes, el servidor local y la visualización inmediata en Configuración."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ接続を設定できます。メモを受け取るには、設定でエージェントによるメモの表示、ローカルサーバー、即時表示を有効にしてください。"
           }
         }
       }
@@ -435,6 +543,12 @@
             "state": "translated",
             "value": "Activa el servidor local y permite la visualización inmediata para recibir notas de los agentes."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントのメモを受け取るには、ローカルサーバーを有効にし、即時表示を許可してください。"
+          }
         }
       }
     },
@@ -457,6 +571,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revocar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可を取り消す"
           }
         }
       }
@@ -481,6 +601,12 @@
             "state": "translated",
             "value": "Revocar el acceso de %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のアクセス許可を取り消す"
+          }
         }
       }
     },
@@ -503,6 +629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conexiones de agentes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェント接続"
           }
         }
       }
@@ -527,6 +659,12 @@
             "state": "translated",
             "value": "Enviar a PostHog eventos de inicio de la app, visualización del panel y apertura de detalles."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの起動、オーバーレイの表示、詳細の展開に関する情報を PostHog に送信します。"
+          }
         }
       }
     },
@@ -549,6 +687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DO_NOT_TRACK=1 desactiva las estadísticas de uso en esta sesión."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DO_NOT_TRACK=1 が設定されているため、今回は使用状況の統計を送信しません。"
           }
         }
       }
@@ -573,6 +717,12 @@
             "state": "translated",
             "value": "Estadísticas de uso"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用状況の統計"
+          }
         }
       }
     },
@@ -595,6 +745,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir estadísticas anónimas de uso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匿名の使用状況統計を共有"
           }
         }
       }
@@ -619,6 +775,12 @@
             "state": "translated",
             "value": "Compilación %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルド %@"
+          }
         }
       }
     },
@@ -641,6 +803,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compilación de desarrollo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開発用ビルド"
           }
         }
       }
@@ -665,6 +833,12 @@
             "state": "translated",
             "value": "Versión %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョン %@"
+          }
         }
       }
     },
@@ -688,6 +862,12 @@
             "state": "translated",
             "value": "Versión %1$@ (%2$@)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョン %1$@（%2$@）"
+          }
         }
       }
     },
@@ -710,6 +890,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Borrar caché"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロゴのキャッシュを消去"
           }
         }
       }
@@ -764,6 +950,18 @@
               }
             }
           }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ロゴ%1$lld件 · %2$@"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -786,6 +984,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Logotipos de aerolíneas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航空会社のロゴ"
           }
         }
       }
@@ -810,6 +1014,12 @@
             "state": "translated",
             "value": "Cargando…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み中…"
+          }
         }
       }
     },
@@ -832,6 +1042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Caché local"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルキャッシュ"
           }
         }
       }
@@ -856,6 +1072,12 @@
             "state": "translated",
             "value": "Precargar logotipos frecuentes"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主な航空会社のロゴを事前に読み込む"
+          }
         }
       }
     },
@@ -878,6 +1100,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No disponible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用できません"
           }
         }
       }
@@ -902,6 +1130,12 @@
             "state": "translated",
             "value": "0 bytes"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0バイト"
+          }
         }
       }
     },
@@ -924,6 +1158,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duración en pantalla"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示時間"
           }
         }
       }
@@ -948,6 +1188,12 @@
             "state": "translated",
             "value": "%lld s"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld秒"
+          }
         }
       }
     },
@@ -970,6 +1216,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escalones del muelle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "港の階段"
           }
         }
       }
@@ -994,6 +1246,12 @@
             "state": "translated",
             "value": "Cometa"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "たこ"
+          }
         }
       }
     },
@@ -1016,6 +1274,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Original"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オリジナル"
           }
         }
       }
@@ -1040,6 +1304,12 @@
             "state": "translated",
             "value": "Molinillo de papel"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紙の風車"
+          }
         }
       }
     },
@@ -1062,6 +1332,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arcoíris"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "虹"
           }
         }
       }
@@ -1086,6 +1362,12 @@
             "state": "translated",
             "value": "Al azar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム"
+          }
         }
       }
     },
@@ -1108,6 +1390,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poza de marea"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "潮だまり"
           }
         }
       }
@@ -1132,6 +1420,12 @@
             "state": "translated",
             "value": "Huellas en la arena"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水鳥の足跡"
+          }
         }
       }
     },
@@ -1154,6 +1448,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gorrión"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スズメ"
           }
         }
       }
@@ -1178,6 +1478,12 @@
             "state": "translated",
             "value": "Concha en la arena"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "砂浜のホタテ貝"
+          }
         }
       }
     },
@@ -1200,6 +1506,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paraguas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折りたたみ傘"
           }
         }
       }
@@ -1224,6 +1536,12 @@
             "state": "translated",
             "value": "Gotas en el paraguas"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傘の水しぶき"
+          }
         }
       }
     },
@@ -1246,6 +1564,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Campana de viento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風鈴"
           }
         }
       }
@@ -1270,6 +1594,12 @@
             "state": "translated",
             "value": "Gotas en el vidrio"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窓の水滴"
+          }
         }
       }
     },
@@ -1292,6 +1622,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manga de viento y juncos"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吹き流しと葦"
           }
         }
       }
@@ -1316,6 +1652,12 @@
             "state": "translated",
             "value": "Usar mi ubicación para buscar vuelos cercanos"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地付近の航空機を表示"
+          }
         }
       }
     },
@@ -1338,6 +1680,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を終了"
           }
         }
       }
@@ -1362,6 +1710,12 @@
             "state": "translated",
             "value": "Configuración…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
         }
       }
     },
@@ -1384,6 +1738,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pantalla"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
           }
         }
       }
@@ -1408,6 +1768,12 @@
             "state": "translated",
             "value": "Mantenimiento"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンテナンス"
+          }
         }
       }
     },
@@ -1430,6 +1796,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vistas previas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレビュー"
           }
         }
       }
@@ -1454,6 +1826,12 @@
             "state": "translated",
             "value": "Ritmo"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示間隔"
+          }
         }
       }
     },
@@ -1476,6 +1854,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuentes de datos"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データソース"
           }
         }
       }
@@ -1500,6 +1884,12 @@
             "state": "translated",
             "value": "No hay eventos disponibles"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベントはありません"
+          }
         }
       }
     },
@@ -1522,6 +1912,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evento no válido"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無効なイベント"
           }
         }
       }
@@ -1546,6 +1942,12 @@
             "state": "translated",
             "value": "Respuesta no válida"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無効な応答"
+          }
         }
       }
     },
@@ -1568,6 +1970,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Evento reproducido"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベントを再生しました"
           }
         }
       }
@@ -1592,6 +2000,12 @@
             "state": "translated",
             "value": "Evento recibido"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベントを受信しました"
+          }
         }
       }
     },
@@ -1614,6 +2028,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reintentar después de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 以降に再試行"
           }
         }
       }
@@ -1638,6 +2058,12 @@
             "state": "translated",
             "value": "Apertura del puente"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開橋"
+          }
         }
       }
     },
@@ -1660,6 +2086,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Despeja después de llover"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨上がりの晴れ間"
           }
         }
       }
@@ -1684,6 +2116,12 @@
             "state": "translated",
             "value": "No se pudo codificar el GIF."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF をエンコードできませんでした。"
+          }
         }
       }
     },
@@ -1706,6 +2144,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar GIF…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF を書き出す…"
           }
         }
       }
@@ -1730,6 +2174,12 @@
             "state": "translated",
             "value": "No se pudo exportar el GIF. %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF を書き出せませんでした。%@"
+          }
         }
       }
     },
@@ -1752,6 +2202,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paso de un avión"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上空を通過する航空機"
           }
         }
       }
@@ -1776,6 +2232,12 @@
             "state": "translated",
             "value": "Último tren · Japón"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · 日本"
+          }
         }
       }
     },
@@ -1798,6 +2260,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Último tren · Alemania"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · ドイツ"
           }
         }
       }
@@ -1822,6 +2290,12 @@
             "state": "translated",
             "value": "Último tren · Francia"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · フランス"
+          }
         }
       }
     },
@@ -1844,6 +2318,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Último tren · Corea del Sur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · 韓国"
           }
         }
       }
@@ -1868,6 +2348,12 @@
             "state": "translated",
             "value": "Último tren · Long Island, Nueva York"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · ニューヨーク州ロングアイランド"
+          }
         }
       }
     },
@@ -1890,6 +2376,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Último tren · Región sin especificar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電 · 地域未指定"
           }
         }
       }
@@ -1914,6 +2406,12 @@
             "state": "translated",
             "value": "Nota personal"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人メモ"
+          }
         }
       }
     },
@@ -1936,6 +2434,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lluvia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にわか雨"
           }
         }
       }
@@ -1960,6 +2464,12 @@
             "state": "translated",
             "value": "Sin lluvia"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨なし"
+          }
         }
       }
     },
@@ -1982,6 +2492,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo dibujar el fotograma de la superposición."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーバーレイのフレームを描画できませんでした。"
           }
         }
       }
@@ -2006,6 +2522,12 @@
             "state": "translated",
             "value": "Repetir la última vista previa"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回のプレビューを再生"
+          }
         }
       }
     },
@@ -2028,6 +2550,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se levanta el viento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強まる風"
           }
         }
       }
@@ -2052,6 +2580,12 @@
             "state": "translated",
             "value": "Semilla %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シード %@"
+          }
         }
       }
     },
@@ -2074,6 +2608,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empieza a nevar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降り始めの雪"
           }
         }
       }
@@ -2098,6 +2638,12 @@
             "state": "translated",
             "value": "Amanecer"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日の出"
+          }
         }
       }
     },
@@ -2120,6 +2666,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "La marea alta empieza a bajar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "満潮から引き潮へ"
           }
         }
       }
@@ -2144,6 +2696,12 @@
             "state": "translated",
             "value": "La marea baja empieza a subir"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "干潮から上げ潮へ"
+          }
         }
       }
     },
@@ -2167,6 +2725,12 @@
             "state": "translated",
             "value": "Esta vista previa no está disponible."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このプレビューは利用できません。"
+          }
         }
       }
     },
@@ -2186,6 +2750,12 @@
           }
         },
         "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
@@ -2213,6 +2783,12 @@
             "state": "translated",
             "value": "Zona de vuelos cercanos"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "航空機を探す地域"
+          }
         }
       }
     },
@@ -2235,6 +2811,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir lugar…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を選択…"
           }
         }
       }
@@ -2259,6 +2841,12 @@
             "state": "translated",
             "value": "No se puede acceder a tu ubicación. Elige un lugar o permite el acceso en Configuración del Sistema."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報を利用できません。場所を選択するか、システム設定でアクセスを許可してください。"
+          }
         }
       }
     },
@@ -2281,6 +2869,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mi ubicación"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地"
           }
         }
       }
@@ -2305,6 +2899,12 @@
             "state": "translated",
             "value": "No se pudo obtener tu ubicación. Inténtalo de nuevo o elige un lugar."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を取得できませんでした。もう一度試すか、場所を選択してください。"
+          }
         }
       }
     },
@@ -2327,6 +2927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索"
           }
         }
       }
@@ -2351,6 +2957,12 @@
             "state": "translated",
             "value": "No se obtuvo una ubicación reciente con suficiente precisión para buscar vuelos cercanos. Inténtalo de nuevo o elige un lugar."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くの航空機を探すのに十分な精度の位置情報を取得できませんでした。もう一度試すか、場所を選択してください。"
+          }
         }
       }
     },
@@ -2373,6 +2985,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kioto (predeterminado)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都（デフォルト）"
           }
         }
       }
@@ -2397,6 +3015,12 @@
             "state": "translated",
             "value": "Obteniendo ubicación…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を取得中…"
+          }
         }
       }
     },
@@ -2419,6 +3043,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se encontraron lugares."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所が見つかりません。"
           }
         }
       }
@@ -2443,6 +3073,12 @@
             "state": "translated",
             "value": "Elegir un lugar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を選択"
+          }
         }
       }
     },
@@ -2465,6 +3101,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ciudad o localidad, país"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "市区町村、国"
           }
         }
       }
@@ -2489,6 +3131,12 @@
             "state": "translated",
             "value": "Usar Kioto (predeterminado)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都に戻す（デフォルト）"
+          }
         }
       }
     },
@@ -2511,6 +3159,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se encontró ese lugar. Prueba con una ciudad y un país."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所が見つかりませんでした。都市名と国名で検索してください。"
           }
         }
       }
@@ -2535,6 +3189,12 @@
             "state": "translated",
             "value": "Buscando…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索中…"
+          }
         }
       }
     },
@@ -2557,6 +3217,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar mi ubicación"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在地を使用"
           }
         }
       }
@@ -2581,6 +3247,12 @@
             "state": "translated",
             "value": "Intervalo inicial"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基本間隔"
+          }
         }
       }
     },
@@ -2603,6 +3275,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aumentar el intervalo después de cada reproducción"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生後に間隔を延ばす"
           }
         }
       }
@@ -2627,6 +3305,12 @@
             "state": "translated",
             "value": "Intervalo máximo"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大間隔"
+          }
         }
       }
     },
@@ -2649,6 +3333,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "min"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分"
           }
         }
       }
@@ -2673,6 +3363,12 @@
             "state": "translated",
             "value": "%lld min"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld分"
+          }
         }
       }
     },
@@ -2695,6 +3391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intervalos tras reproducciones consecutivas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連続再生後の間隔"
           }
         }
       }
@@ -2719,6 +3421,12 @@
             "state": "translated",
             "value": "Si en una ronda no se reproduce ningún evento, se restablece el intervalo inicial."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生せずに確認が終わると、基本間隔に戻ります。"
+          }
         }
       }
     },
@@ -2741,6 +3449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aumento por reproducción"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延長時間"
           }
         }
       }
@@ -2765,6 +3479,12 @@
             "state": "translated",
             "value": "Dirección copiada."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスをコピーしました。"
+          }
         }
       }
     },
@@ -2787,6 +3507,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Restablecer el token del servidor local?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルサーバーのトークンをリセットしますか？"
           }
         }
       }
@@ -2811,6 +3537,12 @@
             "state": "translated",
             "value": "Copiar dirección"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスをコピー"
+          }
         }
       }
     },
@@ -2833,6 +3565,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo copiar al portapapeles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボードにコピーできませんでした。"
           }
         }
       }
@@ -2857,6 +3595,12 @@
             "state": "translated",
             "value": "Copiar token"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンをコピー"
+          }
         }
       }
     },
@@ -2879,6 +3623,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activar servidor local"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルサーバーを有効にする"
           }
         }
       }
@@ -2903,6 +3653,12 @@
             "state": "translated",
             "value": "Error de llavero %lld"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーチェーンエラー %lld"
+          }
         }
       }
     },
@@ -2925,6 +3681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escuchando en %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で待ち受け中"
           }
         }
       }
@@ -2949,6 +3711,12 @@
             "state": "translated",
             "value": "Restablecer token"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンをリセット"
+          }
         }
       }
     },
@@ -2971,6 +3739,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restablecer token…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンをリセット…"
           }
         }
       }
@@ -2995,6 +3769,12 @@
             "state": "translated",
             "value": "Se restableció el token. Copia el nuevo token en tus scripts."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンをリセットしました。新しいトークンをスクリプトにコピーしてください。"
+          }
         }
       }
     },
@@ -3017,6 +3797,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los scripts que usaban el token anterior necesitarán el nuevo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のトークンを使っているスクリプトには、新しいトークンが必要です。"
           }
         }
       }
@@ -3041,6 +3827,12 @@
             "state": "translated",
             "value": "Reintentar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
         }
       }
     },
@@ -3063,6 +3855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iniciando…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動中…"
           }
         }
       }
@@ -3087,6 +3885,12 @@
             "state": "translated",
             "value": "Servidor local"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルサーバー"
+          }
         }
       }
     },
@@ -3109,6 +3913,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token copiado."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンをコピーしました。"
           }
         }
       }
@@ -3133,6 +3943,12 @@
             "state": "translated",
             "value": "Permitir la visualización inmediata (activación)"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時表示を許可（trigger）"
+          }
         }
       }
     },
@@ -3155,6 +3971,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agregar fuente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースを追加"
           }
         }
       }
@@ -3179,6 +4001,12 @@
             "state": "translated",
             "value": "URL base de la API"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API のベース URL"
+          }
         }
       }
     },
@@ -3201,6 +4029,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Murmur personalizado"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム Murmur"
           }
         }
       }
@@ -3225,6 +4059,12 @@
             "state": "translated",
             "value": "Bajar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下に移動"
+          }
         }
       }
     },
@@ -3247,6 +4087,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrastra para cambiar la posición de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグして %@ の順序を変更"
           }
         }
       }
@@ -3271,6 +4117,12 @@
             "state": "translated",
             "value": "Editar fuente"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースを編集"
+          }
         }
       }
     },
@@ -3293,6 +4145,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Editar fuente…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースを編集…"
           }
         }
       }
@@ -3317,6 +4175,12 @@
             "state": "translated",
             "value": "Tipo de conexión"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エンドポイントの種類"
+          }
         }
       }
     },
@@ -3339,6 +4203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "URL del evento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベント URL"
           }
         }
       }
@@ -3363,6 +4233,12 @@
             "state": "translated",
             "value": "URL fija del evento"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定イベント URL"
+          }
         }
       }
     },
@@ -3385,6 +4261,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fuentes de Murmur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Murmur のソース"
           }
         }
       }
@@ -3409,6 +4291,12 @@
             "state": "translated",
             "value": "Incluir en las consultas"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定期取得の対象にする"
+          }
         }
       }
     },
@@ -3431,6 +4319,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ingresa una URL HTTP o HTTPS válida."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効な HTTP または HTTPS の URL を入力してください。"
           }
         }
       }
@@ -3455,6 +4349,12 @@
             "state": "translated",
             "value": "Nombre de la fuente"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソース名"
+          }
         }
       }
     },
@@ -3477,6 +4377,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay fuentes configuradas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースが設定されていません"
           }
         }
       }
@@ -3501,6 +4407,12 @@
             "state": "translated",
             "value": "Opciones de %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のオプション"
+          }
         }
       }
     },
@@ -3523,6 +4435,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuando varias fuentes tienen eventos, se alternan en este orden."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数のソースにイベントがある場合、この順序で交互に表示します。"
           }
         }
       }
@@ -3547,6 +4465,12 @@
             "state": "translated",
             "value": "Incluir %@ en las consultas"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を定期取得の対象にする"
+          }
         }
       }
     },
@@ -3569,6 +4493,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Consultas desactivadas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定期取得オフ"
           }
         }
       }
@@ -3593,6 +4523,12 @@
             "state": "translated",
             "value": "Usar la zona seleccionada"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した地域に合わせる"
+          }
         }
       }
     },
@@ -3615,6 +4551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminar fuente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースを削除"
           }
         }
       }
@@ -3639,6 +4581,12 @@
             "state": "translated",
             "value": "Servidor detenido"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー停止中"
+          }
         }
       }
     },
@@ -3661,6 +4609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subir"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上に移動"
           }
         }
       }
@@ -3685,6 +4639,12 @@
             "state": "translated",
             "value": "La app agrega /v1/regions/{cell}/event a la URL base."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ベース URL の末尾に /v1/regions/{cell}/event が追加されます。"
+          }
         }
       }
     },
@@ -3707,6 +4667,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando la siguiente consulta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次のリクエストを待機中"
           }
         }
       }
@@ -3731,6 +4697,12 @@
             "state": "translated",
             "value": "Buscar actualizaciones automáticamente"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを自動的に確認"
+          }
         }
       }
     },
@@ -3753,6 +4725,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descargar e instalar actualizaciones automáticamente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを自動的にダウンロードしてインストール"
           }
         }
       }
@@ -3777,6 +4755,12 @@
             "state": "translated",
             "value": "Actualización disponible · %@…"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートがあります · %@…"
+          }
         }
       }
     },
@@ -3799,6 +4783,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buscar actualizaciones…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを確認…"
           }
         }
       }
@@ -3823,6 +4813,12 @@
             "state": "translated",
             "value": "Actualizaciones de software"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソフトウェアアップデート"
+          }
         }
       }
     },
@@ -3846,6 +4842,12 @@
             "state": "translated",
             "value": "%1$@ · Actualización %2$@ disponible"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · アップデート %2$@ が利用できます"
+          }
         }
       }
     },
@@ -3868,6 +4870,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Configuración de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の設定"
           }
         }
       }

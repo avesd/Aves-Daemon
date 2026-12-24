@@ -11,6 +11,20 @@ private struct ObservationDetails {
 }
 
 extension OverlayFormatting {
+    // Only known source pairs have translated short names. Keep custom aliases intact.
+    private func headline(for place: OverlayPresentation.Place) -> String {
+        switch (place.place, place.localName) {
+        case ("Kyoto, Japan", "京都"): text(OverlayText.placeKyoto)
+        case ("Lisbon, Portugal", "里斯本"): text(OverlayText.placeLisbon)
+        case ("London, United Kingdom", "伦敦"): text(OverlayText.placeLondon)
+        case ("Port of Saint-Malo", "圣马洛"): text(OverlayText.placeSaintMalo)
+        case ("Singapore", "新加坡"): text(OverlayText.placeSingapore)
+        case ("Tower Bridge, London", "伦敦塔桥"): text(OverlayText.placeTowerBridge)
+        case ("Ueno Station, Tokyo", "东京"): text(OverlayText.placeUeno)
+        default: place.localName ?? place.place
+        }
+    }
+
     func observation(place: OverlayPresentation.Place, clock: OverlayPresentation.Clock?,
                      change: OverlayPresentation.Change) -> OverlayContent {
         let zone = TimeZone(identifier: place.timeZone) ?? TimeZone(secondsFromGMT: clock?.offsetSeconds ?? 0) ?? .gmt
@@ -20,7 +34,7 @@ extension OverlayFormatting {
 
         var content = OverlayContent()
         content.isObservation = true
-        content.headline = place.localName ?? place.place
+        content.headline = headline(for: place)
         if case .bridgeLift(let identifier?, _, _, _) = change {
             content.title = "\(identifier) · \(place.place)"
         } else {

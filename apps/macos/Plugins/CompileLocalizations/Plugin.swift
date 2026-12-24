@@ -12,7 +12,7 @@ struct CompileLocalizations: BuildToolPlugin {
             "Dictionaries/BridgeLift/BridgeLiftReason", "Dictionaries/BridgeLift/RiverDirection",
         ].map { package.appending(path: "Localization/\($0).xcstrings") }
         let tables = catalogs.map { $0.deletingPathExtension().lastPathComponent }
-        let languages = ["en", "zh-Hans", "es-419"]
+        let languages = ["en", "zh-Hans", "es-419", "ja"]
         let products = languages.flatMap { language in
             tables.map { table in
                 let ext = table == "InfoPlist" ? "strings" : "stringsdict"

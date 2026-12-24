@@ -269,8 +269,11 @@ private actor Feeds {
         let restarted = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
         #expect(restarted.trigger(id: "C", data: note("C"), expires: nil, prepare: display) == .alreadyPlayed)
         #expect(restarted.trigger(id: "B", data: b, expires: nil) { _, _ in nil } == .unavailable)
+        // Replace C before its headline fades in. Both panels have been presented.
+        #expect(overlay.frame.fieldOpacity(1) == 0)
         #expect(trigger("B") == .started)
         #expect(shown == ["A", "C", "B"])
+        #expect(trigger("C") == .alreadyPlayed)
         #expect(trigger("B") == .alreadyPlayed)
 
         _ = try await events.put(id: "D", event: note("D"), expires: nil)

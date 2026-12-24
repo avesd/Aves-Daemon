@@ -21,6 +21,12 @@
             "state": "translated",
             "value": "El puente se abre para dejar pasar embarcaciones"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "船舶の通航のため開橋"
+          }
         }
       }
     }

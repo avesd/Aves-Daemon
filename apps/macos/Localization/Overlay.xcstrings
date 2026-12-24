@@ -21,6 +21,12 @@
             "state": "translated",
             "value": "Dirección"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行方向"
+          }
         }
       }
     },
@@ -43,6 +49,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El puente se abre por %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開橋理由：%@"
           }
         }
       }
@@ -67,6 +79,12 @@
             "state": "translated",
             "value": "Se abre el puente"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橋が開きます"
+          }
         }
       }
     },
@@ -89,6 +107,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Embarcación"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通航船舶"
           }
         }
       }
@@ -113,6 +137,12 @@
             "state": "translated",
             "value": "El puente se abre para dejar pasar a %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の通航のため開橋"
+          }
         }
       }
     },
@@ -135,6 +165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@。"
           }
         }
       }
@@ -159,6 +195,12 @@
             "state": "translated",
             "value": "Ver el avión en el mapa"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図で航空機を見る"
+          }
         }
       }
     },
@@ -181,6 +223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver el puente en el mapa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図で橋を見る"
           }
         }
       }
@@ -205,6 +253,12 @@
             "state": "translated",
             "value": "Ver los horarios de apertura"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開橋時刻を見る"
+          }
         }
       }
     },
@@ -227,6 +281,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver el estado del puente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橋の状況を見る"
           }
         }
       }
@@ -251,6 +311,12 @@
             "state": "translated",
             "value": "Ver el tiempo local"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現地の天気を見る"
+          }
         }
       }
     },
@@ -273,6 +339,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver la estación de salida en el mapa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図で出発駅を見る"
           }
         }
       }
@@ -297,6 +369,12 @@
             "state": "translated",
             "value": "Ver la trayectoria del sol ese día"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日の太陽の軌道を見る"
+          }
         }
       }
     },
@@ -319,6 +397,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver la gráfica de mareas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "潮汐表を見る"
           }
         }
       }
@@ -343,6 +427,12 @@
             "state": "translated",
             "value": "Ver el tiempo en %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の天気を見る"
+          }
         }
       }
     },
@@ -365,6 +455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aeronave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機種"
           }
         }
       }
@@ -389,6 +485,12 @@
             "state": "translated",
             "value": "Altitud barométrica"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "気圧高度"
+          }
         }
       }
     },
@@ -411,6 +513,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Origen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発地"
           }
         }
       }
@@ -435,6 +543,12 @@
             "state": "translated",
             "value": "Velocidad terrestre"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対地速度"
+          }
         }
       }
     },
@@ -457,6 +571,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "De %1$@ a %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@発、%2$@行き"
           }
         }
       }
@@ -481,6 +601,12 @@
             "state": "translated",
             "value": "Destino"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目的地"
+          }
         }
       }
     },
@@ -503,6 +629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detalle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細"
           }
         }
       }
@@ -527,6 +659,12 @@
             "state": "translated",
             "value": "%1$@. %2$@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@。%2$@"
+          }
         }
       }
     },
@@ -549,6 +687,215 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@. %2$@ a las %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@。%3$@、%2$@。"
+          }
+        }
+      }
+    },
+    "place.kyoto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kyoto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kioto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "京都"
+          }
+        }
+      }
+    },
+    "place.lisbon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lisbon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里斯本"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lisboa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リスボン"
+          }
+        }
+      }
+    },
+    "place.london": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "London"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伦敦"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Londres"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロンドン"
+          }
+        }
+      }
+    },
+    "place.saintMalo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saint-Malo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圣马洛"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saint-Malo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サン・マロ"
+          }
+        }
+      }
+    },
+    "place.singapore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Singapore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新加坡"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Singapur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シンガポール"
+          }
+        }
+      }
+    },
+    "place.towerBridge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tower Bridge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伦敦塔桥"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puente de la Torre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タワーブリッジ"
+          }
+        }
+      }
+    },
+    "place.ueno": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ueno Station"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "东京"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estación de Ueno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上野駅"
           }
         }
       }
@@ -573,6 +920,12 @@
             "state": "translated",
             "value": "Ejemplo"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプル"
+          }
         }
       }
     },
@@ -595,6 +948,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ Evento de ejemplo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ サンプルイベントです。"
           }
         }
       }
@@ -619,6 +978,12 @@
             "state": "translated",
             "value": "Está lloviendo"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨が降っています"
+          }
         }
       }
     },
@@ -641,6 +1006,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disminuye la lluvia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨が弱まっています"
           }
         }
       }
@@ -665,6 +1036,12 @@
             "state": "translated",
             "value": "Lluvia"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨"
+          }
         }
       }
     },
@@ -687,6 +1064,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrecia la lluvia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨が強まっています"
           }
         }
       }
@@ -711,6 +1094,12 @@
             "state": "translated",
             "value": "Lluvia intensa"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強い雨"
+          }
         }
       }
     },
@@ -733,6 +1122,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lluvia ligera"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弱い雨"
           }
         }
       }
@@ -757,6 +1152,12 @@
             "state": "translated",
             "value": "Lluvia moderada"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やや強い雨"
+          }
         }
       }
     },
@@ -779,6 +1180,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin lluvia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨は降っていません"
           }
         }
       }
@@ -803,6 +1210,12 @@
             "state": "translated",
             "value": "Intensidad anterior: %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回の強さ：%@"
+          }
         }
       }
     },
@@ -825,6 +1238,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Está lloviendo en %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@では雨が降っています。"
           }
         }
       }
@@ -849,6 +1268,12 @@
             "state": "translated",
             "value": "Lluvia constante"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨の強さに変化なし"
+          }
         }
       }
     },
@@ -868,6 +1293,12 @@
           }
         },
         "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ → %2$@"
@@ -895,6 +1326,12 @@
             "state": "translated",
             "value": "Evento"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベント"
+          }
         }
       }
     },
@@ -918,6 +1355,12 @@
             "state": "translated",
             "value": "Precipitación"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降水状況"
+          }
         }
       }
     },
@@ -940,6 +1383,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Duración del día"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日照可能時間"
           }
         }
       }
@@ -990,6 +1439,18 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Hoy amanece %lld minutos antes que ayer"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "日の出は昨日より%lld分早め"
                 }
               }
             }
@@ -1047,6 +1508,18 @@
               }
             }
           }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "日の出は昨日より%lld分遅め"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1069,6 +1542,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El amanecer difiere menos de un minuto del de ayer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨日の日の出との差は1分未満"
           }
         }
       }
@@ -1093,6 +1572,12 @@
             "state": "translated",
             "value": "Amanecer"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日の出"
+          }
         }
       }
     },
@@ -1115,6 +1600,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El nivel del agua baja después de la marea alta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "満潮を過ぎ、潮が引き始めました"
           }
         }
       }
@@ -1139,6 +1630,12 @@
             "state": "translated",
             "value": "Baja la marea"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引き潮"
+          }
         }
       }
     },
@@ -1161,6 +1658,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "El nivel del agua sube después de la marea baja"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "干潮を過ぎ、潮が満ち始めました"
           }
         }
       }
@@ -1185,6 +1688,12 @@
             "state": "translated",
             "value": "Sube la marea"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上げ潮"
+          }
         }
       }
     },
@@ -1207,6 +1716,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próxima pleamar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の満潮"
           }
         }
       }
@@ -1231,6 +1746,12 @@
             "state": "translated",
             "value": "Próxima bajamar"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の干潮"
+          }
         }
       }
     },
@@ -1253,6 +1774,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amplitud prevista"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予想潮差"
           }
         }
       }
@@ -1277,6 +1804,12 @@
             "state": "translated",
             "value": "Hora local"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現地時刻"
+          }
         }
       }
     },
@@ -1299,6 +1832,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hora UTC"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協定世界時（UTC）"
           }
         }
       }
@@ -1323,6 +1862,12 @@
             "state": "translated",
             "value": "Último tren de %1$@ hacia %2$@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@行きの終電"
+          }
         }
       }
     },
@@ -1345,6 +1890,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiempo entre trenes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運転間隔"
           }
         }
       }
@@ -1369,6 +1920,12 @@
             "state": "translated",
             "value": "Próximo primer tren"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の始発"
+          }
         }
       }
     },
@@ -1391,6 +1948,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sale el último tren"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終電が発車します"
           }
         }
       }
@@ -1415,6 +1978,12 @@
             "state": "translated",
             "value": "Despeja tras la lluvia"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨上がりの晴れ間"
+          }
         }
       }
     },
@@ -1438,6 +2007,12 @@
             "state": "translated",
             "value": "Arrecia el viento"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風が強まっています"
+          }
         }
       }
     },
@@ -1460,6 +2035,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empieza a nevar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雪が降り始めました"
           }
         }
       }

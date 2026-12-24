@@ -72,7 +72,8 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
     for (language, menu, rain, spokenRain, one, two, withinMinute) in [
         ("en", "Settings…", "Raining", "Rain in", "1 minute later", "2 minutes earlier", "within a minute"),
         ("zh-Hans", "设置…", "正在下雨", "正在下雨", "晚 1 分钟", "早 2 分钟", "相差不到 1 分钟"),
-        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "1 minuto después", "2 minutos antes", "menos de un minuto")
+        ("es-419", "Configuración…", "Está lloviendo", "Está lloviendo", "1 minuto después", "2 minutos antes", "menos de un minuto"),
+        ("ja", "設定…", "雨が降っています", "雨が降っています", "1分遅め", "2分早め", "差は1分未満")
     ] {
         let bundle = CatalogText.bundle(for: [language])
         let locale = Locale(identifier: language)
@@ -93,6 +94,16 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
     }
 }
 
+@Test func compactPlaceNamesUseTheAppLanguageAndPreserveCustomAliases() throws {
+    let train = try eventPresentation(String(decoding: eventFixture("last_train"), as: UTF8.self))
+    for (language, name) in [("en", "Ueno Station"), ("zh-Hans", "东京"), ("es-419", "Estación de Ueno"), ("ja", "上野駅")] {
+        let panel = train.localized(in: CatalogText.bundle(for: [language]), locale: Locale(identifier: language))
+        #expect(panel.headline == name)
+    }
+    let custom = try eventPresentation(#"{"id":"rain","kind":"rain","occurred_at":"2026-11-22T09:00:00Z","data":{"place":"Kyoto, Japan","local_name":"My garden","time_zone":"Asia/Tokyo"}}"#)
+    #expect(custom.localized(in: CatalogText.bundle(for: ["ja"]), locale: Locale(identifier: "ja")).headline == "My garden")
+}
+
 @Test func bridgeLiftDictionariesDescribeReportedPassage() throws {
     func bridge(_ fields: String) throws -> OverlayPresentation {
         try eventPresentation(#"{"id":"lift","kind":"bridge_lift","occurred_at":"2026-11-22T15:40:00Z","data":{"place":"London","time_zone":"Europe/London","bridge":"Tower Bridge",\#(fields)}}"#)
@@ -104,7 +115,8 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
     for (language, passage, downriver, upriver) in [
         ("en", "Bridge opening for river traffic", "Downriver", "Upriver"),
         ("zh-Hans", "为船只通行开桥", "向下游", "向上游"),
-        ("es-419", "El puente se abre para dejar pasar embarcaciones", "Río abajo", "Río arriba")
+        ("es-419", "El puente se abre para dejar pasar embarcaciones", "Río abajo", "Río arriba"),
+        ("ja", "船舶の通航のため開橋", "下流へ", "上流へ")
     ] {
         let bundle = CatalogText.bundle(for: [language])
         let locale = Locale(identifier: language)

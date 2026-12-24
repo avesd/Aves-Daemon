@@ -2,7 +2,7 @@
 
 ## Summary
 
-One decision about macOS playback and three optional improvements remain for playback ownership and renderer coverage.
+Three optional improvements remain for playback ownership and renderer coverage.
 
 ## Scope and Method
 
@@ -16,14 +16,6 @@ The local worktree at `3db7fa9` contained 213 tracked and eligible untracked fil
 | Delivery and tooling | 27 | Make targets, manifests, toolchain, pin maintenance, generated brand, packaging, versions, ledger recovery, CI and publication |
 
 Applied the [desktop contract](../../README.md#L79-L96), [macOS source rules](../../apps/macos/README.md#L131), [illustration guidance](../design.md#L39) and [release rules](../macos-release.md#L3-L8). Compared the earlier local playback audit covering history ownership, partial rain and sunrise. Those cases have separate guards in the current code. Installed dependencies, generated build output and ignored backup files are outside the inventory. No changes were made to clients, releases or Git state.
-
-## Decision Notes
-
-### DECISION-001 - Define what “appears” means for two rapid macOS triggers
-
-The [trigger contract](../../apps/macos/README.md#L71-L73) ties history to the panel appearing. [OverlaySession](../../apps/macos/Sources/AvesdOverlay/Overlay/OverlaySession.swift#L228-L257) resolves `.shown` when it installs the initial frame. [OverlayPresenter](../../apps/macos/Sources/AvesdOverlay/Overlay/OverlayPresenter.swift#L31-L37) orders the panel and resolves the request before starting frame updates. [EventPolling](../../apps/macos/Sources/AvesdOverlay/Polling/EventPolling.swift#L184-L192) commits history at that point. A second request while progress is zero can immediately replace that frame. The [note effect](../../crates/avesd-core/src/overlay/effects/mod.rs#L126-L133) and [replacement test](../../apps/macos/Tests/AvesdOverlayTests/OverlaySessionTests.swift#L179-L187) explicitly permit a shown note whose headline is still transparent.
-
-Decide whether panel admission is sufficient on macOS or the first visible content must determine history and [usage reporting](../../apps/macos/Sources/AvesdOverlay/Overlay/OverlayPresenter.swift#L59-L68). The desktop rule on first visible submission explicitly covers Linux and Windows. The existing macOS test supports admission. Pin the chosen contract with two note requests before the first advance and check the first ID on replay.
 
 ## Hardening Opportunities
 

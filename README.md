@@ -70,8 +70,10 @@ cargo run --locked --release -p avesd-linux -- --preview
 ```
 
 The [shared desktop code](apps/desktop/src/lib.rs) uses the Rust event model
-and playback clock directly. It draws English summaries with system fonts
-and uses airline codes for flights. Win32 and X11 support hover details and
+and playback clock directly. It draws event summaries in English, Simplified Chinese, Latin American Spanish,
+or Japanese, according to the system locale. Other locales use English.
+The host needs system fonts with the selected language's glyphs. Source names,
+flight identifiers and personal notes retain their original text. Win32 and X11 support hover details and
 clickable links. Native Wayland uses a display-only overlay on compositors
 with layer shell. These clients do not include the macOS settings window,
 local server, MCP helper or updater.
