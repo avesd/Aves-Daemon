@@ -4,6 +4,7 @@ mod card;
 mod content;
 mod feed;
 mod font;
+mod language;
 
 use avesd_core::{
     overlay::{content::Content, effects::Layout, playback::Playback},
@@ -60,6 +61,7 @@ impl<'a> Session<'a> {
         history: Option<&'a mut feed::History>,
     ) -> Result<Self> {
         let content = Content::new(event).ok_or("Unsupported event")?;
+        let language = fonts.language();
         let layout = Layout {
             width: card::WIDTH,
             anchor_x: card::ANCHOR,
@@ -68,7 +70,7 @@ impl<'a> Session<'a> {
             pending: history.map(|h| (h, event.id.as_str())),
             fonts,
             player: Playback::new(event, seed, reduced, 5000., layout),
-            text: Text::new(content),
+            text: Text::new(content, language),
             card: None,
             scale: 0.,
             started: None,

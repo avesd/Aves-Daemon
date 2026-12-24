@@ -18,5 +18,9 @@ Run one live client at a time. Offline previews can run alongside it.
 Hover for details on Windows and X11. Native Wayland requires layer shell
 and shows the summary only. Linux needs a system font and a graphical session.
 
+Event text follows your system language. English, Simplified Chinese,
+Latin American Spanish and Japanese are available. Install a system font
+that covers your language. Other languages use English.
+
 For the next release, download and extract the new archive.
 https://github.com/avesd/Aves-Daemon/releases/latest

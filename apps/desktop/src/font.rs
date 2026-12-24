@@ -18,6 +18,10 @@ impl Fonts {
         })
     }
 
+    pub fn language(&self) -> crate::language::Language {
+        crate::language::Language::from_locale(self.system.locale())
+    }
+
     pub fn glyph(&mut self, ch: char, size: f32) -> Option<Pixmap> {
         self.line(
             &ch.to_string(),

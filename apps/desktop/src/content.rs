@@ -1,3 +1,4 @@
+use crate::language::{Language, Message as M};
 use avesd_core::overlay::content::{
     BridgeLiftReason, Change, Content, DetailTarget, MapLabel, Presentation, Trend, WebLabel,
 };
@@ -16,15 +17,16 @@ pub struct Text {
     pub link: Option<(&'static str, String)>,
 }
 
-fn link(target: DetailTarget) -> (&'static str, String) {
+fn link(target: DetailTarget, language: Language) -> (&'static str, String) {
+    let t = |message| language.text(message);
     match target {
         DetailTarget::Web { label, url } => (
             match label {
-                WebLabel::Aircraft => "Track aircraft",
-                WebLabel::SunPath => "View sun path",
-                WebLabel::BridgeSchedule => "View lift schedule",
-                WebLabel::BridgeStatus => "View bridge status",
-                WebLabel::TideChart => "View tide chart",
+                WebLabel::Aircraft => t(M::TrackAircraft),
+                WebLabel::SunPath => t(M::SunPath),
+                WebLabel::BridgeSchedule => t(M::BridgeSchedule),
+                WebLabel::BridgeStatus => t(M::BridgeStatus),
+                WebLabel::TideChart => t(M::TideChart),
             },
             url,
         ),
@@ -32,7 +34,7 @@ fn link(target: DetailTarget) -> (&'static str, String) {
             latitude,
             longitude,
         } => (
-            "View local weather",
+            t(M::Weather),
             format!("https://www.windy.com/{latitude}/{longitude}"),
         ),
         DetailTarget::Map {
@@ -42,15 +44,15 @@ fn link(target: DetailTarget) -> (&'static str, String) {
             ..
         } => (
             match label {
-                MapLabel::Bridge => "View bridge",
-                MapLabel::Station => "View station",
+                MapLabel::Bridge => t(M::BridgeMap),
+                MapLabel::Station => t(M::StationMap),
             },
             format!(
                 "https://www.openstreetmap.org/?mlat={latitude}&mlon={longitude}#map=16/{latitude}/{longitude}"
             ),
         ),
         DetailTarget::StationSearch { query } => (
-            "Find station",
+            t(M::StationSearch),
             format!(
                 "https://www.openstreetmap.org/search?query={}",
                 utf8_percent_encode(&query, NON_ALPHANUMERIC)
@@ -59,19 +61,22 @@ fn link(target: DetailTarget) -> (&'static str, String) {
     }
 }
 
-fn intensity(value: Intensity) -> &'static str {
+fn intensity(value: Intensity, language: Language) -> &'static str {
+    let t = |message| language.text(message);
     match value {
-        Intensity::None => "Dry",
-        Intensity::Light => "Light rain",
-        Intensity::Moderate => "Moderate rain",
-        Intensity::Heavy => "Heavy rain",
+        Intensity::None => t(M::Dry),
+        Intensity::Light => t(M::LightRain),
+        Intensity::Moderate => t(M::ModerateRain),
+        Intensity::Heavy => t(M::HeavyRain),
     }
 }
 
 impl Text {
-    pub fn new(content: Content) -> Self {
+    pub fn new(content: Content, language: Language) -> Self {
+        let t = |message| language.text(message);
+        let intensity = |value| intensity(value, language);
         let mut text = Text {
-            link: content.detail_target.map(link),
+            link: content.detail_target.map(|target| link(target, language)),
             ..Text::default()
         };
         match content.presentation {
@@ -79,7 +84,7 @@ impl Text {
                 text.summary[0] = summary.into();
                 text.title = summary.into();
                 if let Some(value) = detail {
-                    text.rows.push(("Note", value.into()));
+                    text.rows.push((t(M::Note), value.into()));
                 }
             }
             Presentation::Flyover { flight: f } => {
@@ -101,20 +106,20 @@ impl Text {
                 text.summary[2] = f.aircraft_type.clone().unwrap_or_default();
                 text.title = f.airline_name.as_ref().unwrap_or(&f.aircraft_id).clone();
                 for (label, field) in [
-                    ("Flight", &f.flight_number),
-                    ("From", &f.origin_name),
-                    ("To", &f.destination_name),
-                    ("Aircraft", &f.model),
+                    (t(M::Flight), &f.flight_number),
+                    (t(M::From), &f.origin_name),
+                    (t(M::To), &f.destination_name),
+                    (t(M::Aircraft), &f.model),
                 ] {
                     if let Some(value) = field {
                         text.rows.push((label, value.clone()));
                     }
                 }
                 if let Some(feet) = f.barometric_altitude_ft {
-                    text.rows.push(("Altitude", format!("{feet:.0} ft")));
+                    text.rows.push((t(M::Altitude), format!("{feet:.0} ft")));
                 }
                 if let Some(speed) = f.ground_speed_kt.filter(|v| *v >= 0.) {
-                    text.rows.push(("Speed", format!("{speed:.0} kt")));
+                    text.rows.push((t(M::Speed), format!("{speed:.0} kt")));
                 }
             }
             Presentation::Observation {
@@ -122,7 +127,7 @@ impl Text {
                 clock,
                 change,
             } => {
-                text.summary[0] = place.place.split(',').next().unwrap_or_default().to_owned();
+                text.summary[0] = language.place_name(place).to_owned();
                 text.title = place.place.clone();
                 let timestamp = clock.as_ref().map(|c| c.timestamp);
                 if let Some(clock) = clock
@@ -131,16 +136,16 @@ impl Text {
                 {
                     text.summary[2] = local.format("%H:%M").to_string();
                     text.rows.push((
-                        "Local time",
+                        t(M::LocalTime),
                         format!("{}  {}", text.summary[2], place.time_zone),
                     ));
                 }
-                let dated = |t| {
+                let dated = |seconds| {
                     let zone = place.time_zone.parse::<Tz>().ok()?;
                     Some(
-                        DateTime::from_timestamp(t, 0)?
+                        DateTime::from_timestamp(seconds, 0)?
                             .with_timezone(&zone)
-                            .format("%b %e, %H:%M %Z")
+                            .format(t(M::DateFormat))
                             .to_string(),
                     )
                 };
@@ -151,11 +156,11 @@ impl Text {
                 let rows = &mut text.rows;
                 let count = rows.len();
                 let summary = match change {
-                    Change::Raining {} => "Raining",
+                    Change::Raining {} => t(M::Raining),
                     Change::Weather { transition } => match transition {
-                        Transition::Snowfall => "Snowfall",
-                        Transition::ClearingAfterRain => "Clearing after rain",
-                        Transition::RisingWind => "Wind picking up",
+                        Transition::Snowfall => t(M::Snowfall),
+                        Transition::ClearingAfterRain => t(M::Clearing),
+                        Transition::RisingWind => t(M::Wind),
                     },
                     Change::Rain {
                         trend,
@@ -163,14 +168,14 @@ impl Text {
                         current,
                     } => {
                         rows.push((
-                            "Rain",
+                            t(M::Rain),
                             format!("{} → {}", intensity(previous), intensity(current)),
                         ));
                         match (current, trend) {
-                            (Intensity::None, _) => "Rain stopped",
-                            (_, Trend::Intensifying) => "Rain picking up",
-                            (_, Trend::Easing) => "Rain easing",
-                            (_, Trend::Steady) => "Steady rain",
+                            (Intensity::None, _) => t(M::RainStopped),
+                            (_, Trend::Intensifying) => t(M::RainIncreasing),
+                            (_, Trend::Easing) => t(M::RainEasing),
+                            (_, Trend::Steady) => t(M::SteadyRain),
                         }
                     }
                     Change::RainReading {
@@ -178,8 +183,8 @@ impl Text {
                         previous,
                     } => {
                         if previous {
-                            rows.push(("Earlier", intensity(value).into()));
-                            "Rain"
+                            rows.push((t(M::Earlier), intensity(value).into()));
+                            t(M::Rain)
                         } else {
                             intensity(value)
                         }
@@ -193,18 +198,18 @@ impl Text {
                     } => {
                         let delta = match change {
                             Change::SunriseEarlier { minutes, .. } => {
-                                format!("{minutes} min earlier than yesterday")
+                                language.sunrise_delta(minutes, true)
                             }
                             Change::SunriseLater { minutes, .. } => {
-                                format!("{minutes} min later than yesterday")
+                                language.sunrise_delta(minutes, false)
                             }
-                            _ => "Within a minute of yesterday".into(),
+                            _ => t(M::SameTime).into(),
                         };
-                        rows.push(("Sunrise", delta));
+                        rows.push((t(M::Sunrise), delta));
                         if let Some(m) = daylight_minutes {
-                            rows.push(("Daylight", format!("{} h {} min", m / 60, m % 60)));
+                            rows.push((t(M::Daylight), language.daylight(m)));
                         }
-                        "Sunrise"
+                        t(M::Sunrise)
                     }
                     Change::BridgeLift {
                         identifier,
@@ -217,18 +222,23 @@ impl Text {
                         }
                         if let Some(reason) = reason {
                             let value = match reason {
-                                BridgeLiftReason::RiverTraffic {} => "River traffic",
+                                BridgeLiftReason::RiverTraffic {} => t(M::Traffic),
                                 BridgeLiftReason::Reported { text } => text,
                             };
-                            rows.push(("Reason", value.into()));
+                            rows.push((t(M::Reason), value.into()));
                         }
                         if let Some(value) = vessel {
-                            rows.push(("Vessel", value.into()));
+                            rows.push((t(M::Vessel), value.into()));
                         }
                         if let Some(value) = direction {
-                            rows.push(("Direction", value.into()));
+                            let direction = match value.trim().to_ascii_lowercase().as_str() {
+                                "upriver" => t(M::Upriver),
+                                "downriver" => t(M::Downriver),
+                                _ => value,
+                            };
+                            rows.push((t(M::Direction), direction.into()));
                         }
-                        "Bridge lift"
+                        t(M::BridgeLift)
                     }
                     Change::HighToFalling { ref next_tide }
                     | Change::LowToRising { ref next_tide } => {
@@ -236,33 +246,93 @@ impl Text {
                         if let Some(next) = next_tide
                             && let Some(at) = dated(next.timestamp)
                         {
-                            rows.push((if high { "Next low" } else { "Next high" }, at));
+                            rows.push((if high { t(M::NextLow) } else { t(M::NextHigh) }, at));
                             if let Some(range) = next.range_m {
-                                rows.push(("Range", format!("{range:.2} m")));
+                                rows.push((t(M::Range), format!("{range:.2} m")));
                             }
                         }
-                        if high { "Tide falling" } else { "Tide rising" }
+                        if high {
+                            t(M::TideFalling)
+                        } else {
+                            t(M::TideRising)
+                        }
                     }
                     Change::LastTrain {
                         line,
                         destination,
                         next_first_in_seconds,
                     } => {
-                        rows.push(("Train", format!("{line} → {destination}")));
-                        if let (Some(t), Some(gap)) = (timestamp, next_first_in_seconds)
-                            && let Some(next) = dated(t + i64::from(gap))
+                        rows.push((t(M::Train), format!("{line} → {destination}")));
+                        if let (Some(departure), Some(gap)) = (timestamp, next_first_in_seconds)
+                            && let Some(next) = dated(departure + i64::from(gap))
                         {
-                            rows.push(("First train", next));
+                            rows.push((t(M::FirstTrain), next));
                         }
-                        "Last train"
+                        t(M::LastTrain)
                     }
                 };
                 text.summary[1] = summary.into();
                 if rows.len() == count {
-                    rows.push(("Event", summary.into()));
+                    rows.push((t(M::Event), summary.into()));
                 }
             }
         }
         text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use avesd_events::Event;
+
+    fn render(data: &[u8], locale: &str) -> Text {
+        let event: Event = serde_json::from_slice(data).unwrap();
+        Text::new(Content::new(&event).unwrap(), Language::from_locale(locale))
+    }
+
+    #[test]
+    fn localized_events_follow_the_system_locale_and_keep_event_data() {
+        let example = include_bytes!("../../../crates/avesd-events/fixtures/public/sunrise.json");
+        for (tag, title, delta) in [
+            ("en-US", "Sunrise", "1 min later than yesterday"),
+            ("zh_Hans_CN", "日出", "比昨天晚 1 分钟"),
+            ("es-MX", "Amanecer", "1 min después que ayer"),
+            ("ja_JP.UTF-8", "日の出", "昨日より1分遅め"),
+            ("fr", "Sunrise", "1 min later than yesterday"),
+        ] {
+            let event = render(example, tag);
+            assert_eq!(event.title, "Lisbon, Portugal");
+            assert_eq!(event.summary[1], title);
+            assert!(
+                event
+                    .rows
+                    .iter()
+                    .any(|(label, value)| *label == title && value == delta)
+            );
+        }
+    }
+
+    #[test]
+    fn japanese_localizes_the_next_day_and_bridge_direction() {
+        let train = render(
+            include_bytes!("../../../crates/avesd-events/fixtures/public/last_train.json"),
+            "ja",
+        );
+        assert_eq!(train.summary[0], "上野駅");
+        assert_eq!(train.summary[1], "終電");
+        assert!(
+            train
+                .rows
+                .iter()
+                .any(|(label, value)| *label == "次の始発" && value.starts_with("11月23日 05:15"))
+        );
+        let bridge = render(
+            include_bytes!("../../../crates/avesd-events/fixtures/public/bridge_lift.json"),
+            "ja-JP",
+        );
+        assert!(bridge.rows.contains(&("進行方向", "上流へ".into())));
+        assert!(bridge.rows.contains(&("通航船舶", "Dixie Queen".into())));
+        assert_eq!(bridge.link.unwrap().0, "開橋時刻を見る");
     }
 }
