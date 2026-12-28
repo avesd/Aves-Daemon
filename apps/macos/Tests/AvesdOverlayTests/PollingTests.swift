@@ -78,28 +78,36 @@ private final class RecordingHistoryDefaults: UserDefaults {
 }
 
 @MainActor
-@Test(arguments: [true, false])
-func onlyShownTriggersAdvanceSourceRotation(shown: Bool) async throws {
+@Test(arguments: [true, false], [true, false])
+func onlyShownTriggersAdvanceSourceRotation(shown: Bool, pollingLocal: Bool) async throws {
     try await withDefaults { defaults in
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
         let local = Data(#"{"id":"queued"}"#.utf8)
         _ = try await events.put(id: "queued", event: local, expires: nil)
-        let fixed = MurmurSource(address: "https://fixed.test/event", mode: .fixed)
-        let other = Data(#"{"id":"remote"}"#.utf8)
+        var localSource = MurmurSource.local
+        localSource.enabled = pollingLocal
+        let first = MurmurSource(address: "https://first.test/event", mode: .fixed)
+        let last = MurmurSource(address: "https://last.test/event", mode: .fixed)
+        let sources = pollingLocal ? [localSource, last] : [first, localSource, last]
+        let before = Data(#"{"id":"before"}"#.utf8)
+        let after = Data(#"{"id":"after"}"#.utf8)
         let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
-            (other, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            let event = request.url?.host == "first.test" ? before : after
+            return (event, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         _ = polling.trigger(id: "trigger", data: Data(), expires: nil) { _, _ in
             PreparedPlayback { $0(shown ? .shown : .superseded) }
         }
         var played: [Data] = []
-        _ = await polling.poll(sources: { [.local, fixed] }, cell: { nil }) { data, _ in
+        _ = await polling.poll(sources: { sources }, cell: { nil }) { data, _ in
             played.append(data)
             return PreparedPlayback { $0(.shown) }
         }
-        #expect(played == [shown ? other : local])
+        let initial = pollingLocal ? local : before
+        #expect(played == [shown ? after : initial])
+        #expect((polling.status[localSource.id] != nil) == pollingLocal)
     }
 }
 

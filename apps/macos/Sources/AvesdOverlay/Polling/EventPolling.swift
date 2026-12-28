@@ -44,10 +44,11 @@ final class EventPolling: ObservableObject {
               now: () -> Date = Date.init, prepare: Prepare) async -> Bool {
         let generation = triggerGeneration
         history.prune()
-        let round = await readSources(sources(), cell: cell(), cellAfterRefresh: cellAfterRefresh, now: now)
-        let current = Set(destinations(sources(), cell: cell()))
-        for (source, outcome) in round.outcomes where current.contains(source) {
-            if case .retry(let date) = outcome {
+        let outcomes = await readSources(sources(), cell: cell(), cellAfterRefresh: cellAfterRefresh, now: now)
+        // A trigger-only local source can be the last shown row without being a poll destination.
+        let current = destinations(playbackOrder(sources()), cell: cell())
+        for source in current {
+            if case .retry(let date)? = outcomes[source] {
                 cooldowns[source] = max(cooldowns[source] ?? .distantPast, date)
             }
         }
@@ -58,8 +59,8 @@ final class EventPolling: ObservableObject {
 
         var suppliers: [Data: Set<String>] = [:]
         var candidates: [(PollDestination, EventCandidate)] = []
-        for source in playbackOrder(round.sources) where current.contains(source) {
-            guard let outcome = round.outcomes[source] else { continue }
+        for source in current {
+            guard let outcome = outcomes[source] else { continue }
             status[source.id] = outcome.summary
             switch outcome {
             case .event(let event) where event.isCurrent(at: now()):
@@ -135,11 +136,11 @@ final class EventPolling: ObservableObject {
     }
 
     private func readSources(_ sources: [MurmurSource], cell: String?, cellAfterRefresh: (() async -> String?)?,
-                             now: () -> Date) async -> (sources: [PollDestination], outcomes: [PollDestination: PollOutcome]) {
+                             now: () -> Date) async -> [PollDestination: PollOutcome] {
         let start = now()
         cooldowns = cooldowns.filter { $0.value > start }
         return await withTaskGroup(of: (PollDestination, PollOutcome).self) { group in
-            var configured = destinations(sources, cell: cell)
+            let configured = destinations(sources, cell: cell)
             for source in configured where cooldowns[source] == nil {
                 enqueue(source, at: start, in: &group)
             }
@@ -149,11 +150,10 @@ final class EventPolling: ObservableObject {
                 for source in updated where !configured.contains(source) && (cooldowns[source] ?? .distantPast) <= now() {
                     enqueue(source, at: start, in: &group)
                 }
-                configured = updated
             }
             var outcomes: [PollDestination: PollOutcome] = [:]
             for await (source, outcome) in group { outcomes[source] = outcome }
-            return (configured, outcomes)
+            return outcomes
         }
     }
 
@@ -176,7 +176,7 @@ final class EventPolling: ObservableObject {
         }
     }
 
-    private func playbackOrder(_ sources: [PollDestination]) -> [PollDestination] {
+    private func playbackOrder(_ sources: [MurmurSource]) -> [MurmurSource] {
         guard let last = sources.firstIndex(where: { $0.id == lastPlayedSource }) else { return sources }
         return Array(sources.suffix(from: last + 1) + sources.prefix(through: last))
     }
