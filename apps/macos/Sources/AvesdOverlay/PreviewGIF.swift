@@ -73,9 +73,11 @@ enum PreviewGIF {
         try (data as Data).write(to: url, options: .atomic)
     }
 
-    private static func render(_ session: OverlaySession) throws -> CGImage {
+    static func render(_ session: OverlaySession) throws -> CGImage {
         let width = OverlayLayout.panelSize.width
-        let height = ceil(OverlayLayout.markCenter.y + 36)
+        // The moored boat and lighthouse shadow reach below the resting summary.
+        // Keep one top-aligned crop through the gesture, hold and dismissal.
+        let height: CGFloat = 96
         let view = OverlayView(state: session)
             .frame(width: width, height: height, alignment: .topLeading)
             .clipped()

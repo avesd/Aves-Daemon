@@ -29,6 +29,13 @@ pub struct Rect {
     pub height: u32,
 }
 
+impl Rect {
+    pub fn contains(self, (x, y): (i32, i32)) -> bool {
+        (0..self.width as i32).contains(&(x - self.x))
+            && (0..self.height as i32).contains(&(y - self.y))
+    }
+}
+
 /// A temporary failure of the display server. Live playback can try again later.
 #[derive(Debug)]
 pub struct TransientDisplayError(pub &'static str);
@@ -50,6 +57,7 @@ pub struct Session<'a> {
     scale: f64,
     started: Option<Instant>,
     dirty: bool,
+    link_hovered: bool,
 }
 
 impl<'a> Session<'a> {
@@ -75,6 +83,7 @@ impl<'a> Session<'a> {
             scale: 0.,
             started: None,
             dirty: true,
+            link_hovered: false,
         })
     }
 
@@ -97,6 +106,12 @@ impl<'a> Session<'a> {
                 .is_some_and(|card| card.contains(&self.player, point))
         });
         self.dirty |= self.player.advance(elapsed.as_secs_f64() * 1000., inside);
+        let hovered = self
+            .link()
+            .zip(pointer)
+            .is_some_and(|(rect, pt)| rect.contains(pt));
+        self.dirty |= self.link_hovered != hovered;
+        self.link_hovered = hovered;
         self.player.panel.alive
     }
 
@@ -107,7 +122,7 @@ impl<'a> Session<'a> {
         }
         let card = self.card.as_mut()?;
         self.dirty = false;
-        Some(card.draw(&self.text, &self.player, self.fonts))
+        Some(card.draw(&self.text, &self.player, self.fonts, self.link_hovered))
     }
 
     /// Call after the host submits a frame successfully. The opening frame can be transparent.
@@ -232,8 +247,16 @@ mod tests {
         assert!(session.advance(header, scale));
         assert!(session.frame().unwrap().iter().all(|&byte| byte == 0));
         assert!(session.link().is_none());
-        session.started = Some(Instant::now() - std::time::Duration::from_secs(1));
+        // A pass through the header is not enough. A deliberate hover can
+        // travel ahead of the expanding edge without enabling clicks early.
+        let at = |ms| Some(Instant::now() - std::time::Duration::from_millis(ms));
+        session.started = at(200);
         assert!(session.advance(header, scale));
+        session.started = at(300);
+        assert!(session.advance(Some((240, 113)), scale));
+        assert!(session.link().is_none());
+        session.started = at(1000);
+        assert!(session.advance(Some((210, 140)), scale));
         let link = session.link().expect("hover should reveal link");
         assert_eq!(session.url(), Some("https://adsb.lol/?icao=a1b2c3"));
         let (width, height) = session.size(scale);
@@ -241,10 +264,32 @@ mod tests {
         assert_eq!(frame.len(), (width * height * 4) as usize);
         let pixel = ((link.y as u32 + link.height / 2) * width + link.x as u32) * 4;
         assert!(frame[pixel as usize + 3] > 0);
+        let resting = frame.to_vec();
         assert!(session.advance(Some((link.x + 1, link.y + 1)), scale));
         assert_eq!(session.link(), Some(link));
-        session.started = Some(Instant::now() - std::time::Duration::from_secs(2));
-        session.advance(None, scale);
+        assert_ne!(session.frame().unwrap(), resting);
+        assert!(session.advance(header, scale));
+        assert_eq!(session.frame().unwrap(), resting);
+        for scale in [2., 1., 1.5] {
+            assert!(session.advance(Some((100, 40)), scale));
+            let (w, h) = session.size(scale);
+            let moved = session
+                .link()
+                .expect("scale change must preserve expansion");
+            assert!((moved.x as f64 / scale - link.x as f64 / 1.5).abs() <= 1.);
+            assert!((moved.y as f64 / scale - link.y as f64 / 1.5).abs() <= 1.);
+            assert!(moved.x as u32 + moved.width <= w && moved.y as u32 + moved.height <= h);
+            assert_eq!(session.frame().unwrap().len(), (w * h * 4) as usize);
+        }
+        // Crossing the old link during collapse must not reopen an invisible body.
+        session.player.advance(2000., true);
+        session.player.advance(2320., false);
+        assert!(session.player.panel.expansion > 0. && session.player.panel.open_fraction < 0.01);
         assert!(session.url().is_none());
+        for ms in [2340, 2420] {
+            session.started = at(ms);
+            assert!(session.advance(Some((link.x + 1, link.y + 1)), scale));
+        }
+        assert_eq!(session.player.panel.expansion, 0.);
     }
 }

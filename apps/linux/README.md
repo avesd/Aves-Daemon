@@ -31,7 +31,8 @@ Without `DISPLAY`, the client uses `zwlr_layer_shell_v1`, `wl_compositor` v4
 or later and `wl_shm`. The compositor selects the output. The overlay appears
 at its top right with an empty input region. All clicks pass through and
 playback ends automatically. Hover details and links are unavailable in this
-mode. On desktops without layer shell, use XWayland.
+mode. When the compositor changes the preferred buffer scale, the overlay
+redraws at that scale without restarting playback. On desktops without layer shell, use XWayland.
 
 To try native playback in a Wayland session that also provides XWayland, run
 `env -u DISPLAY cargo run --locked --release -p avesd-linux -- --preview`.

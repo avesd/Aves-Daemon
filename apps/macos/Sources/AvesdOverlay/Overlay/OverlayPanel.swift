@@ -57,22 +57,26 @@ final class OverlayDetailLinkPresenter {
     private func hide() {
         guard let panel else { return }
         targetView.link = nil
-        if panel.parent != nil { panel.orderOut(nil) }
+        panel.parent?.removeChildWindow(panel)
+        panel.orderOut(nil)
     }
 
     func place(_ region: OverlayDetailLinkRegion?, above overlay: NSWindow) {
-        guard let region, overlay.isVisible else {
+        guard let region, !region.bounds.isEmpty, overlay.isVisible, let screen = overlay.screen else {
             hide()
             return
         }
         let bounds = region.bounds
         let local = NSRect(x: bounds.minX, y: overlay.frame.height - bounds.maxY,
                            width: bounds.width, height: bounds.height)
-        let visible = local.intersection(NSRect(origin: .zero, size: overlay.frame.size))
+        let visible = overlay.convertToScreen(local).intersection(overlay.frame).intersection(screen.visibleFrame)
         guard !visible.isEmpty else { hide(); return }
         let panel = panelForPresentation()
+        if panel.frame != visible {
+            targetView.link = nil
+            panel.setFrame(visible, display: true)
+        }
         targetView.link = region.link
-        panel.setFrame(overlay.convertToScreen(visible), display: true)
         if panel.parent !== overlay { overlay.addChildWindow(panel, ordered: .above) }
     }
 }

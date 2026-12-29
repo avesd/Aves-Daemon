@@ -110,6 +110,10 @@ pub extern "C" fn avesd_overlay_content(session: &Session) -> *const c_char {
     session.content.as_ptr()
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn avesd_overlay_hover_fraction(session: &Session) -> f64 {
+    session.playback.hover_fraction()
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn avesd_overlay_advance(session: &mut Session, ms: f64, inside: bool) -> bool {
     session.playback.advance(ms, inside)
 }

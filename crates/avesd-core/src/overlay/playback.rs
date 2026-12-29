@@ -135,6 +135,16 @@ impl Playback {
         self.text_mask
     }
 
+    /// A deliberate hover can lead the opening edge. Once the pointer leaves,
+    /// only the visible part of the details can reverse the collapse.
+    pub fn hover_fraction(&self) -> f64 {
+        if self.hover_since.is_some() && self.panel.expansion > 0. {
+            1.
+        } else {
+            self.panel.open_fraction
+        }
+    }
+
     /// Elapsed time is monotonic milliseconds since playback began.
     pub fn advance(&mut self, elapsed_ms: f64, inside: bool) -> bool {
         self.advance_changes(elapsed_ms, inside).any()

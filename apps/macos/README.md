@@ -28,7 +28,7 @@ Event dictionaries live in `Localization/Dictionaries/<Event>/`. Each catalog co
 
 In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each row click picks a fresh seed and uses the selected display duration.
 
-**Replay Last Preview** reuses the sample, the illustration actually shown, its seed and its display duration, including after reopening Local. **Export GIF…** saves that selection from the opening frame through dismissal. Playback and export from Settings follow the current Reduce Motion preference. GIFs use the native overlay on a dark background at 25 frames per second. Flight GIFs display the airline code so exports work offline even on a Mac with an empty logo cache.
+**Replay Last Preview** reuses the sample, the illustration actually shown, its seed and its display duration, including after reopening Local. **Export GIF…** saves that selection from the opening frame through dismissal. Playback and export from Settings follow the current Reduce Motion preference. GIFs use a fixed 736 × 192 pixel view of the native overlay on a dark background at 25 frames per second. Flight GIFs display the airline code so exports work offline even on a Mac with an empty logo cache.
 
 To compare builds, the Local executable also exports an uninterrupted animation with an explicit seed. Run `make build-macos` and the following commands at the repository root.
 
@@ -46,7 +46,9 @@ Hover details use the event already on screen. A last train can include the firs
 
 For local playback, set the optional `data.rail_region` to `JP`, `KR`, `FR`, `DE` or `US-NY`. Events with a missing or unfamiliar region open directly on the readable summary with a static train icon. Reduce Motion shows each supported region's resting icon and the full summary immediately.
 
-Hovering opens the details below the summary. Moving away closes them.
+Each event appears on the display under the pointer when playback begins. It stays there as the pointer moves and follows changes to that display’s work area. If the display disconnects, the overlay moves to an available screen.
+
+Hovering opens the details below the summary. Once opening starts, move directly to the details. Moving away closes them.
 
 When an event has a destination, its expanded details end with a text link. Click the link or choose its named action in VoiceOver on the event summary. For weather, macOS opens Weather at the event coordinates and falls back to Windy if the system cannot open the link. Hovering preserves keyboard focus. Clicks anywhere outside the link pass through to the app underneath.
 
@@ -98,6 +100,8 @@ The macOS app includes a local MCP server at `Contents/Helpers/avesd-mcp`. Its o
 2. Select your client and give the connection a recognizable name. On first setup, the sheet explains when authorization will also enable the local server and immediate display for authorized scripts. You can add connections while access is paused. To resume delivery, turn on agent notes, the local server, and immediate display in Settings.
 3. Choose **Allow and Copy Setup**. For Codex or Claude Code, run the copied user-level setup command in Terminal. For Claude Desktop or another client that reads `mcpServers` JSON, merge the copied server entry into its MCP configuration. Each connection has a stable registration name shown in Settings, so several grants can coexist in one client. Reconnect the client and ask it to use `show_note`.
 
+If copying fails after authorization, choose **Copy Setup** on the saved connection. This reuses the same registration and key. If the app cannot save the connection, the setup sheet stays open with your choices.
+
 The helper requires MCP revision `2026-07-28`. Each request must supply the protocol version and client capabilities in `_meta`. Use `server/discover` to check capabilities. Update the MCP client before reconnecting.
 
 Agent access starts off in every build channel. Turning it off blocks the next call from all agents and keeps their connections for later. **Revoke** invalidates only the selected connection, including calls from an already running helper. The local server and immediate display switches also apply. To stop launching the helper, disable or remove Avesd in the MCP client. It exits when the client closes its standard input.
@@ -128,7 +132,7 @@ Events use a random installation ID and include the app version and build. Locat
 
 To disable statistics for a single launch, quit the Release app and run `open --env DO_NOT_TRACK=1 -b ai.avesd.daemon`. When the app starts with `DO_NOT_TRACK=1`, it skips PostHog initialization and shows a disabled switch in **Settings → Maintenance**. Launching it again without the override restores your saved preference.
 
-Each round checks eligible sources concurrently. Other sources can start while a due regional check waits for a new device location. At most one event plays. When several sources offer events, selection starts after the last source that played. A source's retry delay applies only to that source. Playback IDs are remembered for three hours across launches. Network sources receive only IDs they have supplied. Changing a feed address or mode starts a new supplier history. Renaming or reordering a source preserves its history. The built-in local queue uses the full playback history and skips candidates whose deadline has passed before they appear.
+Each round checks eligible sources concurrently. Other sources can start while a due regional check waits for a new device location. At most one event plays. When several sources offer events, selection starts after the last source that played. Regional results and retry deadlines follow the selected cell. A different cell starts with a waiting status. Returning before a retry deadline restores it. Fixed and local sources keep their own results. An invalid event fails validation before selection. A valid event can be received without winning a turn. A selected event that cannot be displayed reports that failure, and only a visible overlay counts as played. Playback IDs are remembered for three hours across launches. Network sources receive only IDs they have supplied. Changing a feed address or mode starts a new supplier history. Renaming or reordering a source preserves its history. The built-in local queue uses the full playback history and skips candidates whose deadline has passed before they appear.
 
 The interval preview on **Rhythm** shows the base wait and the next two waits after consecutive plays. The sidebar pairs the bird with the Aves Daemon wordmark. The bird traces in when the window opens. Hovering the brand or focusing it with the keyboard slides the D and fades it into a lowercase d. The bird nods and morphs to the standard mark. Activating the brand opens the About sheet with the product website, release version, and build number. Reduce Motion switches directly between the two brand states. Settings persist across launches. The **Airline logos** section controls preloading, shows the number and size of cached marks, and can clear those marks. Downloading an individual flight's logo on demand still works with preloading off.
 

@@ -129,7 +129,7 @@ private func start(_ server: LocalMurmurServer) async throws -> URL {
         let played = await polling.poll(sources: { [source] }, cell: { nil }, prepare: show)
         #expect(played && presentations == [.shown])
         _ = await polling.poll(sources: { [source] }, cell: { nil }, prepare: show)
-        #expect(polling.status[source.id] == SettingsText.pollEmpty.string)
+        #expect(polling.status(for: source, cell: nil) == .empty)
         #expect(overlay.content?.headline == "Build ready")
         let rows = try #require(overlay.content?.rows)
         #expect(rows.count == 1)
@@ -210,7 +210,14 @@ private final class AgentNoteRelay {
         #expect(!agents.enabled && !prefs.localServerEnabled && !prefs.allowsTriggers)
         #expect(first.registrationName != second.registrationName)
         #expect(try agents.configuration(for: first).contains("'\(first.registrationName)'"))
-        #expect(try agents.configuration(for: second).contains("'\(second.registrationName)'"))
+        var setup = AgentSetupFeedback()
+        setup.copy(second, access: agents) { _ in false }
+        #expect(setup.message(for: second) == SettingsText.agentCopyFailed.string)
+        #expect(setup.message(for: first) == nil)
+        var retried = ""
+        setup.copy(second, access: agents) { retried = $0; return true }
+        #expect(retried.contains("'\(second.registrationName)'"))
+        #expect(setup.message(for: second) == SettingsText.agentCopiedCommand("Codex").string)
         let restored = AgentAccess(defaults: defaults, directory: directory)
         #expect(restored.connections.map(\.registrationName) == [first.registrationName, second.registrationName])
         #expect(!restored.enabled)

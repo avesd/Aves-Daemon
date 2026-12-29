@@ -168,8 +168,9 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
         $0["data"] = ["place": "Berlin", "time_zone": "Europe/Berlin", "station": "A+B & C", "line": "RE", "destination": "D"]
         $0["detail_ref"] = ["kind": "coordinates", "latitude": 52.5, "longitude": 13.4]
     })
-    let query = URLComponents(url: station.url, resolvingAgainstBaseURL: false)?.queryItems
-    #expect(query == [URLQueryItem(name: "q", value: "A+B & C"), URLQueryItem(name: "ll", value: "52.5,13.4")])
+    let components = try #require(URLComponents(url: station.url, resolvingAgainstBaseURL: false))
+    #expect(components.percentEncodedQuery?.contains("q=A%2BB") == true)
+    #expect(components.queryItems == [URLQueryItem(name: "q", value: "A+B & C"), URLQueryItem(name: "ll", value: "52.5,13.4")])
     #expect(try link("last_train")?.url.host == "maps.apple.com")
     for reference: Any? in [nil, ["kind": "future"], ["kind": "tower_bridge"],
                             ["kind": "coordinates", "latitude": "bad"], ["kind": "coordinates", "latitude": 91, "longitude": 0]] {

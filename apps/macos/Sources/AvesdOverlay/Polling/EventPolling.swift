@@ -11,11 +11,10 @@ final class EventPolling: ObservableObject {
     private let localEvents: LocalEventStore
     private let http: MurmurHTTPClient
     private let history: PlaybackHistory
-    private var cooldowns: [PollDestination: Date] = [:]
     private var lastPlayedSource: UUID?
     private var triggerGeneration: UInt = 0
     private var pendingPoll: (id: Data, request: PlaybackRequest)?
-    @Published private(set) var status: [UUID: String] = [:]
+    @Published private var feedback: [PollDestination: PollStatus] = [:]
 
     init(defaults: UserDefaults, localServerURL: URL, localEvents: LocalEventStore,
          fetch: @escaping MurmurHTTPClient.Fetch = { try await URLSession.shared.data(for: $0) }) {
@@ -46,10 +45,12 @@ final class EventPolling: ObservableObject {
         history.prune()
         let outcomes = await readSources(sources(), cell: cell(), cellAfterRefresh: cellAfterRefresh, now: now)
         // A trigger-only local source can be the last shown row without being a poll destination.
-        let current = destinations(playbackOrder(sources()), cell: cell())
-        for source in current {
-            if case .retry(let date)? = outcomes[source] {
-                cooldowns[source] = max(cooldowns[source] ?? .distantPast, date)
+        let configured = sources()
+        let current = destinations(playbackOrder(configured), cell: cell())
+        // A cancelled request may still carry a retry deadline for its original area.
+        for (source, outcome) in outcomes {
+            if case .retry(let date) = outcome, configured.contains(where: { $0.id == source.id }) {
+                feedback[source] = .retry(max(feedback[source]?.retryAfter ?? .distantPast, date))
             }
         }
         guard !Task.isCancelled else {
@@ -61,16 +62,19 @@ final class EventPolling: ObservableObject {
         var candidates: [(PollDestination, EventCandidate)] = []
         for source in current {
             guard let outcome = outcomes[source] else { continue }
-            status[source.id] = outcome.summary
             switch outcome {
-            case .event(let event) where event.isCurrent(at: now()):
+            case .retry: break
+            case .empty: feedback[source] = .empty
+            case .failed(let reason): feedback[source] = .failed(reason)
+            case .event(let event):
+                feedback[source] = .received
+                guard event.isCurrent(at: now()) else { continue }
                 let scope = source.historyScope
                 let id = Data(event.id.utf8)
                 if history.registerSupplier(scope, for: id) == .unplayed {
                     suppliers[id, default: []].insert(scope)
                     candidates.append((source, event))
                 }
-            default: break
             }
         }
         history.saveIfNeeded()
@@ -79,11 +83,14 @@ final class EventPolling: ObservableObject {
         for (source, event) in candidates {
             guard roundIsCurrent() else { return false }
             guard event.isCurrent(at: now()), let scopes = suppliers[Data(event.id.utf8)] else { continue }
-            guard let playback = preparePlayback(event, from: scopes, using: prepare) else { continue }
+            guard let playback = preparePlayback(event, from: scopes, using: prepare) else {
+                feedback[source] = .unavailable
+                continue
+            }
             let roundPlayback = playback.observing { result in
                 guard result == .shown else { return }
                 self.lastPlayedSource = source.id
-                if self.status[source.id] != nil { self.status[source.id] = SettingsText.pollPlayed.string }
+                if self.feedback[source] == .received { self.feedback[source] = .played }
             }
             pendingPoll = (Data(event.id.utf8), roundPlayback.request)
             let result = await roundPlayback.startAndWait(if: roundIsCurrent)
@@ -117,17 +124,21 @@ final class EventPolling: ObservableObject {
         return .started
     }
 
+    func status(for source: MurmurSource, cell: String?) -> PollStatus? {
+        guard let destination = source.destination(cell: cell, localServerURL: localServerURL) else { return nil }
+        return feedback[destination]
+    }
+
     func clearStatus(for ids: Set<UUID>) {
         guard !ids.isEmpty else { return }
-        status = status.filter { !ids.contains($0.key) }
-        cooldowns = cooldowns.filter { !ids.contains($0.key.id) }
+        feedback = feedback.filter { !ids.contains($0.key.id) }
     }
 
     func nextPollDelay(sources: [MurmurSource], region: RegionSelection, interval: TimeInterval, now: Date) -> TimeInterval {
         if case .device = region, sources.contains(where: { $0.enabled && $0.mode == .regional && $0.configuredURL != nil }) {
             return interval
         }
-        let earliest = destinations(sources, cell: region.cell).map { cooldowns[$0]?.timeIntervalSince(now) ?? 0 }.min() ?? 0
+        let earliest = destinations(sources, cell: region.cell).map { feedback[$0]?.retryAfter?.timeIntervalSince(now) ?? 0 }.min() ?? 0
         return max(interval, earliest)
     }
 
@@ -138,16 +149,20 @@ final class EventPolling: ObservableObject {
     private func readSources(_ sources: [MurmurSource], cell: String?, cellAfterRefresh: (() async -> String?)?,
                              now: () -> Date) async -> [PollDestination: PollOutcome] {
         let start = now()
-        cooldowns = cooldowns.filter { $0.value > start }
+        let configured = destinations(sources, cell: cell)
+        // Keep the current result and outstanding deadlines, never a trail of past locations.
+        feedback = feedback.filter { source, status in
+            if let date = status.retryAfter { return date > start }
+            return configured.contains(source)
+        }
         return await withTaskGroup(of: (PollDestination, PollOutcome).self) { group in
-            let configured = destinations(sources, cell: cell)
-            for source in configured where cooldowns[source] == nil {
+            for source in configured where feedback[source]?.retryAfter == nil {
                 enqueue(source, at: start, in: &group)
             }
             if cell == nil, sources.contains(where: { $0.enabled && $0.mode == .regional }),
                let refreshed = await cellAfterRefresh?(), !Task.isCancelled {
                 let updated = destinations(sources, cell: refreshed)
-                for source in updated where !configured.contains(source) && (cooldowns[source] ?? .distantPast) <= now() {
+                for source in updated where !configured.contains(source) && (feedback[source]?.retryAfter ?? .distantPast) <= now() {
                     enqueue(source, at: start, in: &group)
                 }
             }

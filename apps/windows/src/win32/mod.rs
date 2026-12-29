@@ -9,8 +9,8 @@ use windows_sys::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
-            BLACK_BRUSH, GetMonitorInfoW, GetStockObject, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-            MonitorFromPoint, PtInRect,
+            BLACK_BRUSH, GetMonitorInfoW, GetStockObject, HMONITOR, MONITOR_DEFAULTTONEAREST,
+            MONITORINFO, MonitorFromPoint, MonitorFromWindow, PtInRect,
         },
         System::{
             Com::{
@@ -62,8 +62,17 @@ fn check(success: i32) -> io::Result<()> {
 }
 
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    if msg == WM_MOUSEACTIVATE {
-        return MA_NOACTIVATE as LRESULT;
+    match msg {
+        WM_MOUSEACTIVATE => return MA_NOACTIVATE as LRESULT,
+        WM_DPICHANGED | WM_DISPLAYCHANGE | WM_SETTINGCHANGE => unsafe {
+            // These notifications can be sent synchronously, outside the message pump.
+            // Invalidate the press immediately; recalculate layout before the next frame.
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 1);
+            if GetCapture() == hwnd {
+                ReleaseCapture();
+            }
+        },
+        _ => {}
     }
     unsafe { DefWindowProcW(hwnd, msg, w, l) }
 }
@@ -99,6 +108,24 @@ impl Window {
         Ok(Self(hwnd))
     }
 
+    fn move_to(&self, x: i32, y: i32) -> io::Result<()> {
+        check(unsafe {
+            SetWindowPos(
+                self.0,
+                null_mut(),
+                x,
+                y,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER,
+            )
+        })
+    }
+
+    fn placement_changed(&self) -> bool {
+        unsafe { GetWindowLongPtrW(self.0, GWLP_USERDATA) != 0 }
+    }
+
     fn place_link(&self, origin: POINT, link: Option<Rect>) -> io::Result<()> {
         unsafe {
             if GetCapture() == self.0 {
@@ -121,7 +148,7 @@ impl Window {
         Ok(())
     }
 
-    fn pump(&self, url: Option<&str>) -> bool {
+    fn pump(&self, overlay: &Window, url: Option<&str>) -> bool {
         unsafe {
             let mut msg = MSG::default();
             while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
@@ -133,7 +160,9 @@ impl Window {
                     WM_LBUTTONUP if msg.hwnd == self.0 && GetCapture() == self.0 => {
                         ReleaseCapture();
                         let mut bounds = RECT::default();
-                        if GetWindowRect(self.0, &mut bounds) != 0
+                        if !overlay.placement_changed()
+                            && !self.placement_changed()
+                            && GetWindowRect(self.0, &mut bounds) != 0
                             && PtInRect(&bounds, msg.pt) != 0
                             && let Some(url) = url
                         {
@@ -189,17 +218,24 @@ fn pointer() -> Option<POINT> {
     (unsafe { GetCursorPos(&mut pos) } != 0).then_some(pos)
 }
 
-fn show(session: &mut Session) -> Result<()> {
+fn pointer_monitor() -> HMONITOR {
+    unsafe { MonitorFromPoint(pointer().unwrap_or_default(), MONITOR_DEFAULTTONEAREST) }
+}
+
+fn work_area(screen: HMONITOR) -> io::Result<RECT> {
     let mut monitor = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
-    unsafe {
-        let screen = MonitorFromPoint(pointer().unwrap_or_default(), MONITOR_DEFAULTTONEAREST);
-        check(GetMonitorInfoW(screen, &mut monitor))?;
-    }
-    let work = monitor.rcWork;
-    let overlay = Window::create(work, null_mut())?;
+    check(unsafe { GetMonitorInfoW(screen, &mut monitor) })?;
+    Ok(monitor.rcWork)
+}
+
+fn placement(
+    overlay: &Window,
+    session: &Session,
+    work: RECT,
+) -> Result<(f64, POINT, surface::Surface)> {
     let scale = f64::from(unsafe { GetDpiForWindow(overlay.0) }) / 96.;
     if scale == 0. {
         return Err(io::Error::last_os_error().into());
@@ -209,14 +245,39 @@ fn show(session: &mut Session) -> Result<()> {
         x: work.right - width as i32,
         y: work.top + (32. * scale).round() as i32,
     };
-    let mut surface = surface::Surface::new(width, height)?;
+    Ok((scale, origin, surface::Surface::new(width, height)?))
+}
+
+fn show(session: &mut Session) -> Result<()> {
+    let mut screen = pointer_monitor();
+    let work = work_area(screen)?;
+    let overlay = Window::create(work, null_mut())?;
+    let (mut scale, mut origin, mut surface) = placement(&overlay, session, work)?;
     // Windows passes clicks through the artwork. A separate owned window catches
     // only clicks on the link. Alpha zero would also make this window pass through.
     let target = Window::create(work, overlay.0)?;
     check(unsafe { SetLayeredWindowAttributes(target.0, 0, 1, LWA_ALPHA) })?;
     let mut active = None;
-    while target.pump(session.url()) {
+    while target.pump(&overlay, session.url()) {
         let start = Instant::now();
+        if overlay.placement_changed() || target.placement_changed() {
+            target.place_link(origin, None)?;
+            active = None;
+            let work = work_area(screen).or_else(|_| {
+                screen = pointer_monitor();
+                work_area(screen)
+            })?;
+            // A monitor may have moved or disappeared. Resolve DPI on its replacement.
+            if unsafe { MonitorFromWindow(overlay.0, MONITOR_DEFAULTTONEAREST) } != screen {
+                overlay.move_to(work.left, work.top)?;
+            }
+            (scale, origin, surface) = placement(&overlay, session, work)?;
+            overlay.move_to(origin.x, origin.y)?;
+            unsafe {
+                SetWindowLongPtrW(overlay.0, GWLP_USERDATA, 0);
+                SetWindowLongPtrW(target.0, GWLP_USERDATA, 0);
+            }
+        }
         let local = pointer().map(|pos| (pos.x - origin.x, pos.y - origin.y));
         if !session.advance(local, scale) {
             break;

@@ -45,7 +45,7 @@ struct SourceSettings: View {
                                 Text(address).font(.system(.caption, design: .monospaced))
                                     .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                     .help(address)
-                                Text(status(of: source))
+                                status(of: source)
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 4)
@@ -82,10 +82,23 @@ struct SourceSettings: View {
         }
     }
 
-    private func status(of source: MurmurSource) -> String {
-        if source.mode == .local && !localServer.state.isRunning { return SettingsText.sourceStopped.string }
-        if !source.enabled { return SettingsText.sourcePollingOff.string }
-        return polling.status[source.id] ?? SettingsText.sourceWaiting.string
+    @ViewBuilder
+    private func status(of source: MurmurSource) -> some View {
+        if source.mode == .local && !localServer.state.isRunning {
+            Text(SettingsText.sourceStopped.string)
+        } else if !source.enabled {
+            Text(SettingsText.sourcePollingOff.string)
+        } else if let result = polling.status(for: source, cell: region.availableCell) {
+            if let deadline = result.retryAfter, deadline > .now {
+                TimelineView(.explicit([.now, deadline])) { context in
+                    Text(result.summary(at: context.date))
+                }
+            } else {
+                Text(result.summary(at: .now))
+            }
+        } else {
+            Text(SettingsText.sourceWaiting.string)
+        }
     }
 }
 

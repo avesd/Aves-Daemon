@@ -255,7 +255,9 @@ mod tests {
     #[test]
     fn retry_header_handles_dates_and_oversized_delays() {
         let now = 784111777;
-        assert_eq!(retry_after("Sun, 06 Nov 1994 08:49:37 GMT", now), 0);
+        let http_date = "Sun, 06 Nov 1994 08:49:37 GMT";
+        assert_eq!(retry_after(http_date, now), 0);
+        assert_eq!(retry_after(http_date, now - 900), 900);
         assert_eq!(
             retry_after("Sunday, 06-Nov-94 08:49:37 GMT", now - 900),
             900

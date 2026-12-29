@@ -86,6 +86,8 @@ private final class PlaybackHandle {
         avesd_overlay_begin_replacement(pointer, elapsed * 1000)
     }
 
+    var hoverFraction: Double { avesd_overlay_hover_fraction(pointer) }
+
     func advance(elapsed: TimeInterval, inside: Bool) -> OverlayFrame? {
         copyFrame(changes: avesd_overlay_advance_changes(pointer, elapsed * 1000, inside))
     }
@@ -267,7 +269,7 @@ final class OverlaySession: ObservableObject {
         let hovering = detailLinkBounds.contains(pointer)
         if hovering != detailLinkHovered { detailLinkHovered = hovering }
         let header = OverlayLayout.headerHeight
-        let height = header + (cardHeight - header) * frame.panel.open_fraction
+        let height = header + (min(cardHeight, maximumCardHeight) - header) * handle.hoverFraction
         let bounds = CGRect(origin: OverlayLayout.origin, size: CGSize(width: OverlayLayout.width, height: height))
         if let next = handle.advance(elapsed: started.duration(to: time).timeInterval, inside: bounds.contains(pointer)) {
             if !next.panel.alive, startPending(at: time) { return true }

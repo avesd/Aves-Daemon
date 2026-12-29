@@ -204,6 +204,35 @@
         }
       }
     },
+    "agent.cleanupFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access revoked for %@. The local credential file could not be removed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销 %@ 的访问权限，但未能移除本地凭据文件。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se revocó el acceso de %@. No se pudo eliminar el archivo de credenciales local."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のアクセス許可を取り消しました。ローカルの認証情報ファイルを削除できませんでした。"
+          }
+        }
+      }
+    },
     "agent.client": {
       "extractionState": "manual",
       "localizations": {
@@ -349,6 +378,35 @@
         }
       }
     },
+    "agent.copyFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection saved. Copy failed. Choose Copy Setup to try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接已保存，但复制失败。请选择“复制配置”重试。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guardó la conexión. No se pudo copiar. Vuelve a elegir Copiar configuración."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を保存しました。コピーに失敗しました。「設定をコピー」で再試行してください。"
+          }
+        }
+      }
+    },
     "agent.copySetup": {
       "extractionState": "manual",
       "localizations": {
@@ -374,6 +432,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定をコピー"
+          }
+        }
+      }
+    },
+    "agent.copySetupNamed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy setup for %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 %@ 的配置"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar configuración de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の設定をコピー"
           }
         }
       }
@@ -2034,6 +2121,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 以降に再試行"
+          }
+        }
+      }
+    },
+    "poll.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not display the event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法显示事件"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo mostrar el evento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イベントを表示できませんでした"
           }
         }
       }

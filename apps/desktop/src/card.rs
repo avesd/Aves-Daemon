@@ -193,18 +193,24 @@ impl Card {
         }
     }
 
-    fn bottom(&self, player: &Playback) -> f64 {
-        TOP + HEADER + (self.height - HEADER) * player.panel.open_fraction
+    fn bottom(&self, fraction: f64) -> f64 {
+        TOP + HEADER + (self.height - HEADER) * fraction
     }
 
     pub fn contains(&self, player: &Playback, (x, y): (i32, i32)) -> bool {
         (LEFT..LEFT + CARD).contains(&(x as f64 / self.scale))
-            && (TOP..self.bottom(player)).contains(&(y as f64 / self.scale))
+            && (TOP..self.bottom(player.hover_fraction())).contains(&(y as f64 / self.scale))
     }
 
-    pub fn draw(&mut self, text: &Text, player: &Playback, fonts: &mut Fonts) -> &[u8] {
+    pub fn draw(
+        &mut self,
+        text: &Text,
+        player: &Playback,
+        fonts: &mut Fonts,
+        link_hovered: bool,
+    ) -> &[u8] {
         let panel = &player.panel;
-        let bottom = self.bottom(player);
+        let bottom = self.bottom(panel.open_fraction);
         let out = &mut self.output;
         out.fill(tiny_skia::Color::TRANSPARENT);
         let mut glyph = |ch, size| fonts.glyph(ch, size);
@@ -275,6 +281,18 @@ impl Card {
         };
         for label in &self.details {
             label.draw(out, open, detail_mask.as_ref());
+        }
+        if link_hovered && let Some(link) = self.link {
+            let mut paint = tiny_skia::Paint::default();
+            paint.set_color_rgba8(LINK.r(), LINK.g(), LINK.b(), LINK.a());
+            if let Some(line) = tiny_skia::Rect::from_xywh(
+                link.x as f32,
+                link.y as f32 + (21. * s).round(),
+                link.width as f32,
+                s.round().max(1.),
+            ) {
+                out.fill_rect(line, &paint, Transform::identity(), None);
+            }
         }
         for (i, label) in &self.summary {
             label.draw(out, panel.fields[*i], text_mask.as_ref());

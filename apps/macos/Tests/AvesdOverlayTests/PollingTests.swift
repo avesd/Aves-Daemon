@@ -11,6 +11,10 @@ func withDefaults(_ test: (UserDefaults) async throws -> Void) async rethrows {
     try await test(defaults)
 }
 
+private func note(_ id: String) -> Data {
+    Data(#"{"id":"\#(id)","kind":"note","occurred_at":"2026-01-01T00:00:00Z","data":{"summary":"\#(id)"}}"#.utf8)
+}
+
 private final class RecordingHistoryDefaults: UserDefaults {
     var writes: [String] = []
 
@@ -91,8 +95,8 @@ func onlyShownTriggersAdvanceSourceRotation(shown: Bool, pollingLocal: Bool) asy
         let first = MurmurSource(address: "https://first.test/event", mode: .fixed)
         let last = MurmurSource(address: "https://last.test/event", mode: .fixed)
         let sources = pollingLocal ? [localSource, last] : [first, localSource, last]
-        let before = Data(#"{"id":"before"}"#.utf8)
-        let after = Data(#"{"id":"after"}"#.utf8)
+        let before = note("before")
+        let after = note("after")
         let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
             let event = request.url?.host == "first.test" ? before : after
             return (event, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -107,7 +111,7 @@ func onlyShownTriggersAdvanceSourceRotation(shown: Bool, pollingLocal: Bool) asy
         }
         let initial = pollingLocal ? local : before
         #expect(played == [shown ? after : initial])
-        #expect((polling.status[localSource.id] != nil) == pollingLocal)
+        #expect((polling.status(for: localSource, cell: nil) != nil) == pollingLocal)
     }
 }
 
@@ -138,6 +142,65 @@ func onlyShownTriggersAdvanceSourceRotation(shown: Bool, pollingLocal: Bool) asy
     }
 }
 
+@MainActor
+@Test func lateRegionalResponseCannotReplaceTheNewCellResult() async throws {
+    await withDefaults { defaults in
+        let source = MurmurSource(address: "https://regional.test", mode: .regional)
+        let old = RegionSelection.kyoto.cell, new = "862830827ffffff"
+        let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        let (ready, signal) = AsyncStream<Void>.makeStream()
+        let (release, finish) = AsyncStream<Void>.makeStream()
+        let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+            let url = request.url!
+            if url.path.contains(old) {
+                signal.yield(())
+                for await _ in release { break }
+                return (Data(), HTTPURLResponse(url: url, statusCode: 429, httpVersion: nil,
+                                                headerFields: ["Retry-After": "7200"])!)
+            }
+            return (Data(), HTTPURLResponse(url: url, statusCode: 204, httpVersion: nil, headerFields: nil)!)
+        }
+        var cell = old
+        let first = Task { await polling.poll(sources: { [source] }, cell: { cell }) { _, _ in nil } }
+        for await _ in ready { break }
+        cell = new
+        first.cancel()
+        _ = await polling.poll(sources: { [source] }, cell: { cell }) { _, _ in nil }
+        finish.finish()
+        #expect(await first.value == false)
+        #expect(polling.status(for: source, cell: new) == .empty)
+        #expect(polling.status(for: source, cell: old)?.retryAfter != nil)
+        #expect(polling.nextPollDelay(sources: [source], region: .kyoto, interval: 300, now: Date()) > 3600)
+        polling.clearStatus(for: [source.id])
+        #expect(polling.status(for: source, cell: old) == nil)
+        #expect(polling.status(for: source, cell: new) == nil)
+    }
+}
+
+@MainActor
+@Test func sourceFeedbackSeparatesDecodingSelectionAndPresentation() async throws {
+    await withDefaults { defaults in
+        let sources = ["unavailable", "shown", "waiting", "invalid"].map { host in
+            MurmurSource(address: "https://\(host).test", mode: .fixed)
+        }
+        let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
+            let host = request.url!.host!
+            let data = host == "invalid.test" ? Data(#"{"id":"bad"}"#.utf8) : note(host)
+            return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let played = await polling.poll(sources: { sources }, cell: { nil }) { data, _ in
+            if data == note("unavailable.test") { return nil }
+            #expect(data == note("shown.test"))
+            return PreparedPlayback { $0(.shown) }
+        }
+        #expect(played)
+        #expect(sources.map { polling.status(for: $0, cell: nil) } ==
+                [.unavailable, .played, .received, .failed(SettingsText.pollInvalidEvent.string)])
+        #expect(PlaybackHistory(defaults: defaults).allPlayedIDs == [Data("shown.test".utf8)])
+    }
+}
+
 private actor Feeds {
     struct Call {
         let host: String
@@ -162,7 +225,7 @@ private actor Feeds {
         let limited = host == "cooldown.test"
         let http = try #require(HTTPURLResponse(url: url, statusCode: limited ? 503 : 200, httpVersion: nil,
                                               headerFields: limited ? ["Retry-After": "7200"] : [:]))
-        return (Data("{\"id\":\"\(host)-\(ids.count)\"}".utf8), http)
+        return (note("\(host)-\(ids.count)"), http)
     }
 }
 
@@ -184,8 +247,7 @@ private actor Feeds {
             }
             #expect(didPlay)
         }
-        #expect(played.map { String(decoding: $0, as: UTF8.self) } ==
-                    ["{\"id\":\"first.test-0\"}", "{\"id\":\"second.test-0\"}"])
+        #expect(played == [note("first.test-0"), note("second.test-0")])
         let calls = await feeds.calls
         #expect(await feeds.peakConcurrency == 3)
         #expect(calls.filter { $0.host == "cooldown.test" }.count == 1)
@@ -205,7 +267,7 @@ private actor Feeds {
         let poller = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
             let (_, response) = try await feeds.fetch(request)
             let id = request.url?.host == "other.test" ? "other" : "shared"
-            return (Data(#"{"id":"\#(id)"}"#.utf8), response)
+            return (note(id), response)
         }
         var shown: [Data] = []
         for _ in 0..<2 {
@@ -216,7 +278,7 @@ private actor Feeds {
             #expect(didPlay)
         }
 
-        #expect(shown == [Data(#"{"id":"shared"}"#.utf8), Data(#"{"id":"other"}"#.utf8)])
+        #expect(shown == [note("shared"), note("other")])
         let calls = await feeds.calls
         #expect(calls.last { $0.host == "first.test" }?.played == ["shared"])
         #expect(calls.last { $0.host == "second.test" }?.played == ["shared"])
@@ -227,9 +289,6 @@ private actor Feeds {
 @MainActor
 @Test func supersededPollCanBeTriggeredAgainAndOnlyShownEventsSurviveRestart() async throws {
     try await withDefaults { defaults in
-        func note(_ id: String) -> Data {
-            Data(#"{"id":"\#(id)","kind":"note","occurred_at":"2026-01-01T00:00:00Z","data":{"summary":"\#(id)"}}"#.utf8)
-        }
         let base = URL(string: "http://127.0.0.1:28375")!
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -272,7 +331,7 @@ private actor Feeds {
         try #require(overlay.advance(to: now, pointer: .zero))
         #expect(await round.value == false)
         #expect(shown == ["A", "C"])
-        #expect(polling.status[MurmurSource.local.id] == SettingsText.pollReceived.string)
+        #expect(polling.status(for: .local, cell: nil) == .received)
 
         let restarted = EventPolling(defaults: defaults, localServerURL: base, localEvents: events)
         #expect(restarted.trigger(id: "C", data: note("C"), expires: nil, prepare: display) == .alreadyPlayed)
@@ -347,7 +406,7 @@ func localCandidateExpiringDuringTheRoundLeavesAnotherSourceEligible(explicitExp
         _ = try await events.put(id: "local", event: local, expires: nil, now: start)
         #expect(try await events.nextCandidate(excluding: [], now: start)?.expires == deadline.timeIntervalSince1970)
 
-        let other = Data(#"{"id":"other"}"#.utf8)
+        let other = note("other")
         let fixed = MurmurSource(name: "Fixed", address: "https://fixed.test/event", mode: .fixed)
         let clock = PollClock(start)
         let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
@@ -409,9 +468,6 @@ func dueRegionalPollWaitsForRefresh(result: RefreshResult) async throws {
 @Test(.timeLimit(.minutes(1)))
 func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws {
     try await withDefaults { defaults in
-        func note(_ id: String) -> Data {
-            Data(#"{"id":"\#(id)","kind":"note","occurred_at":"2026-01-01T00:00:00Z","data":{"summary":"\#(id)"}}"#.utf8)
-        }
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
@@ -484,7 +540,7 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
         let events = LocalEventStore(url: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
         let poller = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: events) { request in
             let (_, response) = try await feeds.fetch(request)
-            return (Data(#"{"id":"\#(omitted)"}"#.utf8), response)
+            return (note(omitted), response)
         }
         let played = await poller.poll(sources: { [source, saturated] }, cell: { nil }) { _, _ in
             Issue.record("An ID omitted from the request was replayed")
@@ -546,7 +602,7 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
         let polling = EventPolling(defaults: defaults, localServerURL: URL(string: "http://localhost")!, localEvents: store) { request in
             let outcome = try await feeds.fetch(request)
             if let url = request.url, url.path.contains(newCell) {
-                return (Data(#"{"id":"new-region"}"#.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                return (note("new-region"), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             return outcome
         }
@@ -556,11 +612,21 @@ func localCandidateExpiringDuringReplacementLetsAnotherSourcePlay() async throws
         #expect(!first)
         #expect(polling.nextPollDelay(sources: sources, region: device, interval: interval, now: now) == interval)
         #expect(polling.nextPollDelay(sources: sources, region: .kyoto, interval: interval, now: now) > 3600)
+        let retry = polling.status(for: regional, cell: oldCell)
+        #expect(retry?.retryAfter != nil)
+        #expect(polling.status(for: regional, cell: newCell) == nil)
+        #expect(polling.status(for: regional, cell: nil) == nil)
+        let fixedRetry = polling.status(for: fixed, cell: oldCell)
+        #expect(fixedRetry?.retryAfter != nil)
         let next = now.addingTimeInterval(interval)
         let stillCooling = await polling.poll(sources: { sources }, cell: { oldCell }, now: { next }) { _, _ in nil }
         #expect(!stillCooling)
         let moved = await polling.poll(sources: { sources }, cell: { newCell }, now: { next }) { _, _ in PreparedPlayback { $0(.shown) } }
         #expect(moved)
+        #expect(polling.status(for: regional, cell: newCell) == .played)
+        #expect(polling.status(for: fixed, cell: newCell) == fixedRetry)
+        #expect(polling.status(for: regional, cell: oldCell) == retry)
+        #expect(retry?.summary(at: now.addingTimeInterval(7300)) == SettingsText.sourceWaiting.string)
         let paths = await feeds.calls.map(\.path)
         #expect(paths.count == 3 && paths.last == "/v1/regions/\(newCell)/event")
     }
@@ -603,9 +669,6 @@ func byteDistinctNotesSurvivePollingTriggersAndRestart() async throws {
 @Test(arguments: [false, true])
 func cancellingPendingPollPreservesExplicitTriggers(claimedByTrigger: Bool) async throws {
     try await withDefaults { defaults in
-        func note(_ id: String) -> Data {
-            Data(#"{"id":"\#(id)","kind":"note","occurred_at":"2026-01-01T00:00:00Z","data":{"summary":"\#(id)"}}"#.utf8)
-        }
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = LocalEventStore(url: directory.appending(path: "events.sqlite"))

@@ -19,8 +19,13 @@ use x11rb::{
 };
 
 fn monitor(conn: &RustConnection, screen: &Screen) -> Result<Rectangle> {
-    let pointer = conn.query_pointer(screen.root)?.reply()?;
-    if let Ok(cookie) = conn.randr_query_version(1, 5)
+    let pointer = conn
+        .query_pointer(screen.root)?
+        .reply()
+        .ok()
+        .filter(|p| p.same_screen);
+    if let Some(pointer) = pointer
+        && let Ok(cookie) = conn.randr_query_version(1, 5)
         && let Ok(version) = cookie.reply()
         && (version.major_version, version.minor_version) >= (1, 5)
         && let Ok(reply) = conn.randr_get_monitors(screen.root, true)?.reply()
@@ -194,10 +199,7 @@ fn set_input(conn: &RustConnection, window: Window, link: Option<Rect>) -> Resul
 }
 
 fn over_link(event: &ButtonPressEvent, link: Option<Rect>) -> bool {
-    link.is_some_and(|r| {
-        (0..r.width as i32).contains(&(i32::from(event.event_x) - r.x))
-            && (0..r.height as i32).contains(&(i32::from(event.event_y) - r.y))
-    })
+    link.is_some_and(|r| r.contains((i32::from(event.event_x), i32::from(event.event_y))))
 }
 
 fn open(url: &str) {
@@ -206,6 +208,9 @@ fn open(url: &str) {
     thread::spawn(move || match command.status() {
         Ok(status) if status.success() => {}
         Ok(status) => eprintln!("xdg-open exited with {status}"),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("Install xdg-utils to open detail links with xdg-open.");
+        }
         Err(err) => eprintln!("Cannot open the detail link: {err}"),
     });
 }
@@ -293,10 +298,12 @@ pub(crate) fn show(session: &mut Session) -> Result<()> {
             }
         }
         // Pointer motion events are unavailable outside the link's input region.
-        let mouse = conn.query_pointer(window)?.reply()?;
-        let point = mouse
-            .same_screen
-            .then_some((i32::from(mouse.win_x), i32::from(mouse.win_y)));
+        let point = conn
+            .query_pointer(window)?
+            .reply()
+            .ok()
+            .filter(|mouse| mouse.same_screen)
+            .map(|mouse| (i32::from(mouse.win_x), i32::from(mouse.win_y)));
         if !session.advance(point, scale) {
             return Ok(());
         }

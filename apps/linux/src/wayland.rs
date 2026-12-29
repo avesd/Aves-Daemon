@@ -27,7 +27,7 @@ struct State {
     registry_done: bool,
     configured: bool,
     closed: bool,
-    busy: [bool; 2],
+    busy: [Option<wl_buffer::WlBuffer>; 2],
     scale: i32,
 }
 
@@ -115,21 +115,23 @@ impl Dispatch<ZwlrLayerSurfaceV1, ()> for State {
 impl Dispatch<wl_buffer::WlBuffer, usize> for State {
     fn event(
         state: &mut Self,
-        _: &wl_buffer::WlBuffer,
+        buffer: &wl_buffer::WlBuffer,
         event: wl_buffer::Event,
         index: &usize,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_buffer::Event::Release = event {
-            state.busy[*index] = false;
+        if let wl_buffer::Event::Release = event
+            && state.busy[*index].as_ref() == Some(buffer)
+        {
+            state.busy[*index] = None;
         }
     }
 }
 
 impl State {
     // Keep both the initial handshake and buffer waits bounded even if the compositor stalls.
-    fn wait(&mut self, queue: &mut EventQueue<Self>, ready: fn(&Self) -> bool) -> Result<()> {
+    fn wait(&mut self, queue: &mut EventQueue<Self>, ready: impl Fn(&Self) -> bool) -> Result<()> {
         let start = Instant::now();
         loop {
             queue.flush()?;
@@ -188,47 +190,60 @@ pub(crate) fn show(session: &mut Session) -> Result<()> {
         return Err(TransientDisplayError("Compositor closed the overlay before playback").into());
     }
 
-    let scale = state.scale;
-    surface.set_buffer_scale(scale);
-    let (width, height) = (w as i32 * scale, h as i32 * scale);
-    let stride = width * 4;
-    let size = height * stride;
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    let file = tempfile::tempfile_in(runtime)?;
-    file.set_len((size * 2) as u64)?;
-    let pool = shm.create_pool(file.as_fd(), size * 2, &qh, ());
-    let buffers = [0usize, 1].map(|i| {
-        pool.create_buffer(
-            size * i as i32,
-            width,
-            height,
-            stride,
-            wl_shm::Format::Argb8888,
-            &qh,
-            i,
-        )
-    });
-    pool.destroy();
-    while !state.closed {
-        let start = Instant::now();
-        if !session.advance(None, f64::from(scale)) {
+    // A new preferred scale needs fresh storage, even during a static hold.
+    // Keep the session and clock alive. Never reuse memory the compositor may still read.
+    loop {
+        let scale = state.scale;
+        state.busy = [None, None];
+        surface.set_buffer_scale(scale);
+        let (width, height) = (w as i32 * scale, h as i32 * scale);
+        let stride = width * 4;
+        let size = height * stride;
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let file = tempfile::tempfile_in(runtime)?;
+        file.set_len((size * 2) as u64)?;
+        let pool = shm.create_pool(file.as_fd(), size * 2, &qh, ());
+        let buffers = [0usize, 1].map(|i| {
+            pool.create_buffer(
+                size * i as i32,
+                width,
+                height,
+                stride,
+                wl_shm::Format::Argb8888,
+                &qh,
+                i,
+            )
+        });
+        pool.destroy();
+        while !state.closed && state.scale == scale {
+            let start = Instant::now();
+            if !session.advance(None, f64::from(scale)) {
+                break;
+            }
+            if let Some(bytes) = session.frame() {
+                // Slot 1 is free whenever slot 0 is still owned by the compositor.
+                let index = usize::from(state.busy[0].is_some());
+                file.write_all_at(bytes, index as u64 * size as u64)?;
+                state.busy[index] = Some(buffers[index].clone());
+                surface.attach(Some(&buffers[index]), 0, 0);
+                surface.damage_buffer(0, 0, width, height);
+                surface.commit();
+                conn.flush()?;
+                session.submitted()?;
+            }
+            thread::sleep(Duration::from_millis(16).saturating_sub(start.elapsed()));
+            state.wait(&mut queue, |s| {
+                s.scale != scale || s.busy.iter().any(Option::is_none)
+            })?;
+        }
+        for buffer in buffers {
+            buffer.destroy();
+        }
+        if state.closed || state.scale == scale {
             break;
         }
-        if let Some(bytes) = session.frame() {
-            // Slot 1 is free whenever slot 0 is still owned by the compositor.
-            let index = usize::from(state.busy[0]);
-            file.write_all_at(bytes, index as u64 * size as u64)?;
-            state.busy[index] = true;
-            surface.attach(Some(&buffers[index]), 0, 0);
-            surface.damage_buffer(0, 0, width, height);
-            surface.commit();
-            conn.flush()?;
-            session.submitted()?;
-        }
-        thread::sleep(Duration::from_millis(16).saturating_sub(start.elapsed()));
-        state.wait(&mut queue, |s| s.busy.contains(&false))?;
     }
     layer.destroy();
     surface.destroy();

@@ -13,7 +13,9 @@ terminal open and press Ctrl+C to stop. See the [desktop guide](../../README.md)
 for shared options.
 
 Each event uses the work area and DPI of the monitor under the pointer when
-playback starts. The Win32 overlay stays above other windows without taking
+playback starts. Changes to the work area or display scale reposition the overlay
+and its link together. If the monitor disconnects, playback continues on an
+available monitor. The Win32 overlay stays above other windows without taking
 keyboard focus. Hover over the summary to expand it. Only the detail link
 receives clicks and opens the default browser.
 

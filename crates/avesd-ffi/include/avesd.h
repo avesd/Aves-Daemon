@@ -106,6 +106,9 @@ AvesdTextMask avesd_overlay_text_mask(const AvesdOverlaySession *session);
 void avesd_overlay_destroy(AvesdOverlaySession *session);
 // Content is a UTF-8 JSON presentation, borrowed for the session lifetime.
 const char *avesd_overlay_content(const AvesdOverlaySession *session);
+// Fraction of the details height to include in hover testing. Link clicks
+// still require panel.open_fraction == 1.
+double avesd_overlay_hover_fraction(const AvesdOverlaySession *session);
 // Advance with monotonic milliseconds since start and native hover hit testing.
 // True means the frame changed. A session is used on one playback thread.
 bool avesd_overlay_advance(AvesdOverlaySession *session, double elapsed_ms, bool inside);

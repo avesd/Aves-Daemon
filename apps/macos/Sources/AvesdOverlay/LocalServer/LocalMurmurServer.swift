@@ -222,7 +222,7 @@ private struct ScriptEvent {
         }
         guard let event = try? JSONDecoder().decode(Envelope.self, from: body),
               !event.id.isEmpty, event.id.utf8.count <= PlayedQuery.maximumIDBytes,
-              body.withUnsafeBytes({ avesd_event_is_playable($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }) else {
+              EventCandidate.isPlayable(body) else {
             throw .event
         }
         id = event.id

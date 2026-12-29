@@ -1,9 +1,31 @@
+import AppKit
 import CAvesdCore
 import Foundation
 import Testing
 @testable import AvesdOverlay
 
 #if AVESD_LOCAL_PREVIEWS
+@MainActor
+@Test func exportIncludesTheBoatAndLighthouseShadowWithSpaceBelow() throws {
+    for (key, ms) in [("turning_tide_rising/original", 480), ("turning_tide/original", 5160), ("sunrise/original", 2240)] {
+        let entry = try #require(LocalPreview.all.first { $0.key == key })
+        let session = OverlaySession()
+        let start = ContinuousClock.now
+        try #require(session.play(.preview(entry), reduced: false, duration: 3, seed: 194831, at: start))
+        try #require(session.advance(to: start + .milliseconds(ms), pointer: .zero))
+        let image = try PreviewGIF.render(session)
+        let pixels = NSBitmapImageRep(cgImage: image)
+        let background = pixels.colorAt(x: 0, y: image.height - 1)
+        // The old crop ended at 134 pixels, cutting off both the boat and the shadow.
+        try #require(image.height > 134)
+        let below = (134..<image.height).contains { y in
+            (0..<image.width).contains { x in pixels.colorAt(x: x, y: y) != background }
+        }
+        #expect(below, "Missing lower artwork for \(key)")
+        #expect((0..<image.width).allSatisfy { pixels.colorAt(x: $0, y: image.height - 1) == background })
+    }
+}
+
 @MainActor
 @Test func replayRestoresTheNamedIllustrationThatWasShown() throws {
     let suite = UUID().uuidString
@@ -92,6 +114,39 @@ import Testing
     #expect(!overlay.animating)
     try #require(overlay.advance(to: start + .milliseconds(1600), pointer: .zero))
     #expect(overlay.animating && overlay.frame.panel.open_fraction < 1)
+}
+
+@MainActor
+@Test func deliberateHoverCanTravelAheadOfTheOpeningCard() throws {
+    let overlay = OverlaySession()
+    let start = ContinuousClock.now
+    try #require(overlay.play(.event(try eventFixture("rain")), reduced: false, duration: 5, at: start))
+    overlay.cardHeight = 180
+    let details = CGPoint(x: 156, y: 75)
+    func move(_ ms: Int, _ point: CGPoint) {
+        _ = overlay.advance(to: start + .milliseconds(ms), pointer: point)
+    }
+    move(0, OverlayLayout.markCenter)
+    move(120, details)
+    #expect(overlay.frame.panel.expansion == 0)
+    move(200, OverlayLayout.markCenter)
+    move(400, OverlayLayout.markCenter)
+    move(450, details)
+    move(900, details)
+    #expect(overlay.frame.panel.open_fraction == 1)
+    move(1220, CGPoint(x: 156, y: 191))
+    #expect(overlay.frame.panel.expansion > 0 && overlay.frame.panel.open_fraction < 0.01)
+    move(1240, details)
+    move(1320, details)
+    #expect(overlay.frame.panel.expansion == 0)
+
+    // Re-entering still-visible details should reverse a brief exit.
+    move(1400, OverlayLayout.markCenter)
+    move(2100, OverlayLayout.markCenter)
+    move(2220, .zero)
+    move(2260, details)
+    move(2500, details)
+    #expect(overlay.frame.panel.open_fraction == 1)
 }
 
 @MainActor

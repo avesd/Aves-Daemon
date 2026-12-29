@@ -14,7 +14,8 @@ struct MurmurHTTPClient: Sendable {
             guard let http = response as? HTTPURLResponse else { return .failed(SettingsText.pollInvalidResponse.string) }
             switch http.statusCode {
             case 200:
-                guard let event = try? JSONDecoder().decode(Header.self, from: data), !event.id.isEmpty else {
+                guard let event = try? JSONDecoder().decode(Header.self, from: data),
+                      EventCandidate.isPlayable(data) else {
                     return .failed(SettingsText.pollInvalidEvent.string)
                 }
                 return .event(EventCandidate(id: event.id, data: data, expires: nil))
