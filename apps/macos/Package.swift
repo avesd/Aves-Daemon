@@ -17,8 +17,8 @@ let localPreviewSettings: [SwiftSetting] = channel.includesPreviews
 let updaterTargets: [Target] = channel.includesUpdater ? [
     .binaryTarget(
         name: "Sparkle",
-        url: "https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-for-Swift-Package-Manager.zip",
-        checksum: "f5328479d1cc4474e22ee872b4bba05f1db736490aedf9edfa50cf07f98a6c15"
+        url: "https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip",
+        checksum: "a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628"
     )
 ] : []
 
@@ -27,7 +27,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     products: [.executable(name: "avesd-mcp", targets: ["AvesdMCP"])],
-    dependencies: [.package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.6.1")],
+    dependencies: [.package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.8.0")],
     targets: updaterTargets + [
         .plugin(name: "CompileLocalizations", capability: .buildTool()),
         .target(name: "AvesdEnvironment", resources: [.embedInCode("channels.json")], plugins: ["CompileLocalizations"]),
