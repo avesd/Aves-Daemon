@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0
+
+- Use Aves Daemon in Japanese on macOS, including settings, event overlays, VoiceOver descriptions and location permission prompts.
+  Change intent: `change-472c0e38-d392-42b4-8a4a-d2cc37bfd960` (minor).
+
+- Reject invalid local expiry times and reset supplier history when a feed address changes its encoded path.
+  Change intent: `change-5840be42-7667-448f-934a-ff0d527cfce2` (patch).
+
+- Show regional source results and retry deadlines for the selected area. Distinguish invalid events, received events, display failures and actual playback.
+  Change intent: `change-8a63dde0-4d47-486d-95a0-3287b1796b9d` (patch).
+
+- Resume polling after the local source when an immediate event appears, even if polling is off for that source.
+  Change intent: `change-9c1e39fc-ebc2-4fa9-882d-6045c58aee8b` (patch).
+
+- If copying agent setup fails, retry Copy Setup on the saved connection without granting access again.
+  Change intent: `change-bba1a6fd-3a23-468b-bd08-bd072190a5a1` (patch).
+
+- Keep the overlay and its link aligned when displays change. Move directly into details as they open. Local preview GIFs now include the whole boat and lighthouse shadow.
+  Change intent: `change-d3fdbcb4-c3b5-4981-9f23-ee3381d9525f` (patch).
+
+- Connect with MCP 2026-07-28 and server/discover. Add custom event sources again if they were saved only as a single URL. Events tracked only in older playback history may play again.
+  Change intent: `change-f8957fda-ae8a-47a8-b1b4-2ea2d4986bf1` (major).
+
 ## 0.5.0
 
 - Show and announce the bridge identifier when the location alone does not identify the bridge.

@@ -106,3 +106,23 @@
     - change-e38c1e0e-75e1-4b4f-a677-09703d8f9665
   digests:
     change-e38c1e0e-75e1-4b4f-a677-09703d8f9665: bb4242da3b8c698ec44fe1c577abcf2f74b09fbacc87c1c66d2e175c5615675a
+1.0.0:
+  kind: deployment
+  previousVersion: 0.5.0
+  bump: major
+  intents:
+    - change-472c0e38-d392-42b4-8a4a-d2cc37bfd960
+    - change-5840be42-7667-448f-934a-ff0d527cfce2
+    - change-8a63dde0-4d47-486d-95a0-3287b1796b9d
+    - change-9c1e39fc-ebc2-4fa9-882d-6045c58aee8b
+    - change-bba1a6fd-3a23-468b-bd08-bd072190a5a1
+    - change-d3fdbcb4-c3b5-4981-9f23-ee3381d9525f
+    - change-f8957fda-ae8a-47a8-b1b4-2ea2d4986bf1
+  digests:
+    change-472c0e38-d392-42b4-8a4a-d2cc37bfd960: 574b44ecb0181237ca839bf1508a2210c180a57f6a4b3d0c18abca7413f41364
+    change-5840be42-7667-448f-934a-ff0d527cfce2: b74966cce2a78aa55cb4632455564a07e2e6efc78388dafab789a32a99060eeb
+    change-8a63dde0-4d47-486d-95a0-3287b1796b9d: 02a98e3a33cde4dcd4eeb1c8a7e3628ad66824b33def98ee1d30a3a49d87f21a
+    change-9c1e39fc-ebc2-4fa9-882d-6045c58aee8b: e6d8fc5dd77710f7dd9d868b32b1f399c180b676a222b9649fe5761e277bcc3c
+    change-bba1a6fd-3a23-468b-bd08-bd072190a5a1: 9b513a41d8979cc62d89f6dc5535aa1512a290d948b96e52948ddc2328ac62d3
+    change-d3fdbcb4-c3b5-4981-9f23-ee3381d9525f: 6fa27aee7e7d600c343de29c6587ad8232f2232100cc04871f2972c5ce5282e7
+    change-f8957fda-ae8a-47a8-b1b4-2ea2d4986bf1: c43ab4f7e5b19d92ee664fe597307d7388fcf8c7f40b787e9b701e5241940eeb
