@@ -1,8 +1,9 @@
 use avesd_core::overlay::frame::{Command, Ink, Op};
 use std::rc::Rc;
 use tiny_skia::{
-    Color, FillRule, FilterQuality, GradientStop, LineCap, LinearGradient, Mask, Paint, Path,
-    PathBuilder, Pixmap, PixmapPaint, Point, Rect, Shader, SpreadMode, Stroke, Transform,
+    BYTES_PER_PIXEL, Color, FillRule, FilterQuality, GradientStop, LineCap, LinearGradient, Mask,
+    Paint, Path, PathBuilder, Pixmap, PixmapPaint, PixmapRef, Point, Rect, Shader, SpreadMode,
+    Stroke, Transform,
 };
 
 pub(crate) fn draw(
@@ -132,7 +133,9 @@ fn paint_layer(
                     return;
                 };
                 paint_layer(&mut layer, commands, state.transform, 1.0, glyph);
-                state.blit(pixmap, &layer, Transform::identity());
+                if let Some((y, rows)) = visible_rows(&layer) {
+                    state.blit(pixmap, rows, y, Transform::identity());
+                }
             }
             Op::EndLayer => return,
             Op::Gradient => {
@@ -154,28 +157,34 @@ fn paint_layer(
                 let transform = state
                     .transform
                     .pre_translate(-0.5 * image.width() as f32, -0.5 * image.height() as f32);
-                state.blit(pixmap, &image, transform);
+                state.blit(pixmap, image.as_ref(), 0, transform);
             }
             Op::Shadow => state.shadow = Some((x, y, a)),
         }
     }
 }
 
+// Flattened layers already use destination coordinates. Borrow whole rows so
+// the stride stays unchanged and the parent's mask remains in screen space.
+fn visible_rows(layer: &Pixmap) -> Option<(i32, PixmapRef<'_>)> {
+    let width = layer.width() as usize;
+    let pixels = layer.pixels();
+    let top = pixels.iter().position(|p| p.alpha() != 0)? / width;
+    let bottom = pixels.iter().rposition(|p| p.alpha() != 0)? / width + 1;
+    let stride = width * BYTES_PER_PIXEL;
+    let data = &layer.data()[top * stride..bottom * stride];
+    let rows = PixmapRef::from_bytes(data, layer.width(), (bottom - top) as u32)?;
+    Some((top as i32, rows))
+}
+
 impl State {
-    fn blit(&self, pixmap: &mut Pixmap, image: &Pixmap, transform: Transform) {
+    fn blit(&self, pixmap: &mut Pixmap, image: PixmapRef<'_>, y: i32, transform: Transform) {
         let paint = PixmapPaint {
             opacity: self.opacity,
             quality: FilterQuality::Bilinear,
             ..PixmapPaint::default()
         };
-        pixmap.draw_pixmap(
-            0,
-            0,
-            image.as_ref(),
-            &paint,
-            transform,
-            self.clip.as_deref(),
-        );
+        pixmap.draw_pixmap(0, y, image, &paint, transform, self.clip.as_deref());
     }
 
     fn paint(
@@ -341,4 +350,34 @@ fn symbol(tag: u32, x: f32, y: f32, width: f32, height: f32) -> Option<Path> {
     };
     p.close();
     p.finish()?.transform(transform)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use avesd_core::overlay::frame::Canvas;
+
+    #[test]
+    fn clipped_nested_layer_keeps_the_final_row_at_its_original_position() {
+        let mut scene = Canvas::default();
+        scene.rect(1., 3., 1., 1.);
+        scene.clip();
+        scene.layer();
+        scene.layer();
+        scene.rect(0., 3., 3., 1.);
+        scene.fill(Ink::Ivory, 1.);
+        scene.end_layer();
+        scene.end_layer();
+
+        let mut image = Pixmap::new(3, 4).unwrap();
+        draw(
+            &mut image,
+            &scene.0,
+            Transform::identity(),
+            1.,
+            &mut |_, _| None,
+        );
+        let alpha = image.pixels().iter().map(|p| p.alpha()).collect::<Vec<_>>();
+        assert_eq!(alpha, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0]);
+    }
 }

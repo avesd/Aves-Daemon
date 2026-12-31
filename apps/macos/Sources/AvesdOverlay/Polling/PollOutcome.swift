@@ -3,7 +3,8 @@ import CAvesdCore
 import Foundation
 
 struct EventCandidate: Sendable {
-    let id: String
+    // Preserve byte-distinct IDs even when Swift considers their strings equivalent.
+    let id: Data
     let data: Data
     let expires: TimeInterval?
 

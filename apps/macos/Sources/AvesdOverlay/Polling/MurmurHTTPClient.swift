@@ -18,7 +18,7 @@ struct MurmurHTTPClient: Sendable {
                       EventCandidate.isPlayable(data) else {
                     return .failed(SettingsText.pollInvalidEvent.string)
                 }
-                return .event(EventCandidate(id: event.id, data: data, expires: nil))
+                return .event(EventCandidate(id: Data(event.id.utf8), data: data, expires: nil))
             case 204: return .empty
             case 503, 429:
                 if let header = http.value(forHTTPHeaderField: "Retry-After") {

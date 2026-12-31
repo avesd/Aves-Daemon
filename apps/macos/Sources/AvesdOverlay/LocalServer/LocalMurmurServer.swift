@@ -1,5 +1,4 @@
 import AvesdEnvironment
-import CAvesdCore
 import Combine
 import Foundation
 
@@ -82,8 +81,7 @@ final class LocalMurmurServer: ObservableObject {
     }
 
     private func regionalEvent(cell rawCell: String, url: URLComponents) async -> LocalHTTPResponse {
-        guard let cell = UInt64(rawCell, radix: 16), String(cell, radix: 16) == rawCell,
-              avesd_region_is_valid(cell) else { return .error(400, "invalid_region") }
+        guard RegionSelection.isValidCell(rawCell) else { return .error(400, "invalid_region") }
         guard let played = PlayedQuery.ids(in: url) else { return .error(400, "invalid_playback_history") }
         do {
             if let data = try await events.candidate(excluding: played) { return LocalHTTPResponse(status: 200, body: data) }

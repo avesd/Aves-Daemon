@@ -95,7 +95,10 @@ frame is submitted. A temporary Wayland timeout leaves polling active.
 Live playback remembers recent event IDs for three hours. A poll sends up to
 64 of them to Murmur to avoid repeats. The file is `%LOCALAPPDATA%\avesd\played.json`
 on Windows and `$XDG_STATE_HOME/avesd/played.json` on Linux, with
-`~/.local/state` as the default state directory.
+`~/.local/state` as the default state directory. The first poll starts with an
+empty history if the file is missing. An unreadable or malformed file stops
+polling and stays intact. Restore a valid copy or move the file aside to
+start fresh. Events with blank IDs are rejected before playback.
 
 ## Maintenance
 

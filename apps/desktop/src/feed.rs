@@ -38,9 +38,14 @@ impl History {
             Err(fs::TryLockError::Error(e)) => return Err(e.into()),
         }
         let played = match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+            Ok(bytes) => serde_json::from_slice(&bytes)
+                .map_err(|e| format!("Invalid playback history at {}: {e}", path.display()))?,
             Err(e) if e.kind() == ErrorKind::NotFound => Vec::new(),
-            Err(e) => return Err(e.into()),
+            Err(e) => {
+                return Err(
+                    format!("Cannot read playback history at {}: {e}", path.display()).into(),
+                );
+            }
         };
         Ok(Self {
             path,
@@ -169,7 +174,7 @@ fn decode(body: impl Read) -> Result<Event> {
         return Err("Murmur event exceeds 64 KiB".into());
     }
     let event: Event = serde_json::from_slice(&bytes).map_err(|_| "Invalid Murmur event JSON")?;
-    if event.id.is_empty() || Content::new(&event).is_none() {
+    if Content::new(&event).is_none() {
         return Err("Invalid Murmur event".into());
     }
     Ok(event)
@@ -228,6 +233,18 @@ mod tests {
     }
 
     #[test]
+    fn damaged_history_blocks_polling_without_overwriting_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("played.json");
+        let partial = br#"[["one",123]"#;
+        fs::write(&path, partial).unwrap();
+        assert!(
+            matches!(History::open(path.clone()), Err(e) if e.to_string().contains("played.json"))
+        );
+        assert_eq!(fs::read(&path).unwrap(), partial);
+    }
+
+    #[test]
     fn only_one_live_session_can_own_a_history_file() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("played.json");
@@ -235,14 +252,40 @@ mod tests {
         assert!(
             matches!(History::open(path.clone()), Err(e) if e.to_string().contains("already polling"))
         );
-        first.record("one").unwrap();
+        let note = decode(NOTE).unwrap();
+        first.record(&note.id).unwrap();
         drop(first);
         let mut next = History::open(path.clone()).unwrap();
+        assert!(
+            !next
+                .present(&note, |_, _| panic!("replayed event after restart"))
+                .unwrap()
+        );
         next.record("two").unwrap();
         drop(next);
         let saved = History::open(path).unwrap();
         assert_eq!(saved.played[0].0, "two");
-        assert_eq!(saved.played[1].0, "one");
+        assert_eq!(saved.played[1].0, note.id);
+    }
+
+    #[test]
+    fn polling_requires_a_nonblank_id_and_playable_content() {
+        let mut note: serde_json::Value = serde_json::from_slice(NOTE).unwrap();
+        for id in ["", " \t\n"] {
+            note["id"] = id.into();
+            assert!(decode(serde_json::to_vec(&note).unwrap().as_slice()).is_err());
+        }
+        for id in ["demo", " demo "] {
+            note["id"] = id.into();
+            assert_eq!(
+                decode(serde_json::to_vec(&note).unwrap().as_slice())
+                    .unwrap()
+                    .id,
+                id
+            );
+        }
+        note["data"]["summary"] = "".into();
+        assert!(decode(serde_json::to_vec(&note).unwrap().as_slice()).is_err());
     }
 
     #[test]

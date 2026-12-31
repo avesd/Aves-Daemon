@@ -30,10 +30,6 @@ pub struct Frame {
     scenery: *const Command,
     scenery_count: usize,
 }
-fn decode_event(data: &[u8]) -> Option<Event> {
-    let event: Event = serde_json::from_slice(data).ok()?;
-    (!event.id.trim().is_empty()).then_some(event)
-}
 
 /// Checks whether a wire event can produce overlay content.
 ///
@@ -45,8 +41,8 @@ pub unsafe extern "C" fn avesd_event_is_playable(data: *const u8, len: usize) ->
     if data.is_null() || len > isize::MAX as usize {
         return false;
     }
-    decode_event(unsafe { std::slice::from_raw_parts(data, len) })
-        .is_some_and(|event| Content::new(&event).is_some())
+    serde_json::from_slice::<Event>(unsafe { std::slice::from_raw_parts(data, len) })
+        .is_ok_and(|event| Content::new(&event).is_some())
 }
 
 enum Source {
@@ -56,7 +52,7 @@ enum Source {
 }
 
 fn create(data: &[u8], o: Options, source: Source) -> Option<Box<Session>> {
-    let event = decode_event(data)?;
+    let event: Event = serde_json::from_slice(data).ok()?;
     if !o.hold_ms.is_finite()
         || o.hold_ms <= 0.
         || !o.width.is_finite()

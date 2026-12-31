@@ -103,11 +103,10 @@ private final class EventDatabase {
                     guard let idBytes = sqlite3_column_text(query, 0) else { throw StoreError.database }
                     let key = Data(bytes: idBytes, count: Int(sqlite3_column_bytes(query, 0)))
                     if played.contains(key) { continue }
-                    let id = String(decoding: key, as: UTF8.self)
                     let expires = sqlite3_column_double(query, 1)
                     guard let bytes = sqlite3_column_blob(query, 2) else { throw StoreError.database }
                     let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(query, 2)))
-                    return EventCandidate(id: id, data: data, expires: expires)
+                    return EventCandidate(id: key, data: data, expires: expires)
                 case SQLITE_DONE: return nil
                 default: throw StoreError.database
                 }

@@ -314,6 +314,16 @@ mod tests {
     }
 
     #[test]
+    fn compact_place_uses_the_locale_and_preserves_the_full_title() {
+        let wind = render(
+            include_bytes!("../../../crates/avesd-events/fixtures/public/rising_wind.json"),
+            "es-419",
+        );
+        assert_eq!(wind.summary[0], "Singapur");
+        assert_eq!(wind.title, "Singapore");
+    }
+
+    #[test]
     fn japanese_localizes_the_next_day_and_bridge_direction() {
         let train = render(
             include_bytes!("../../../crates/avesd-events/fixtures/public/last_train.json"),

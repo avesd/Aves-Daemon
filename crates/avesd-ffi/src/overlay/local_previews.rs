@@ -1,4 +1,4 @@
-use super::{Options, Session, Source, create, decode_event};
+use super::{Options, Session, Source, create};
 use avesd_core::overlay::effects::{selected_variant_key, variant_keys};
 use serde_json::json;
 use std::{
@@ -58,7 +58,7 @@ static GALLERY: LazyLock<Gallery> = LazyLock::new(|| {
     let mut entries = Vec::new();
     let mut menu = Vec::new();
     for &(sample, data) in SAMPLES {
-        let event = decode_event(data).expect(sample);
+        let event = serde_json::from_slice(data).expect(sample);
         let choices = variant_keys(&event);
         let mut add = |variant: Option<&'static str>, label: Option<&str>| {
             menu.push(json!({ "sample": sample, "style": label, "variant": variant }));
@@ -91,7 +91,7 @@ pub extern "C" fn avesd_local_preview_resolve(index: usize, seed: u64) -> usize 
     if entry.variant.is_some() {
         return index;
     }
-    let event = decode_event(entry.data).expect("registered preview sample");
+    let event = serde_json::from_slice(entry.data).expect("registered preview sample");
     let selected = selected_variant_key(&event, seed);
     GALLERY
         .entries

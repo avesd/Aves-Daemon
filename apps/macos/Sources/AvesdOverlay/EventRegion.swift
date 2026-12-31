@@ -15,6 +15,11 @@ enum RegionSelection: Codable {
         return .fixed(cell)
     }
 
+    static func isValidCell(_ raw: String) -> Bool {
+        guard let cell = UInt64(raw, radix: 16), String(cell, radix: 16) == raw else { return false }
+        return avesd_region_is_valid(cell)
+    }
+
     var cell: String {
         switch self {
         case .kyoto: "862e6140fffffff"
@@ -46,7 +51,9 @@ final class EventRegion: NSObject, ObservableObject, @preconcurrency CLLocationM
     init(defaults: UserDefaults) {
         self.defaults = defaults
         selection = defaults.data(forKey: selectionKey).flatMap {
-            try? JSONDecoder().decode(RegionSelection.self, from: $0)
+            guard let saved = try? JSONDecoder().decode(RegionSelection.self, from: $0),
+                  RegionSelection.isValidCell(saved.cell) else { return nil }
+            return saved
         } ?? .kyoto
         super.init()
     }

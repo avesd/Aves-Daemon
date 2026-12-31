@@ -58,6 +58,38 @@ final class EventPolling: ObservableObject {
             return false
         }
 
+        let (candidates, suppliers) = collectCandidates(from: current, outcomes: outcomes, now: now)
+        history.saveIfNeeded()
+
+        func roundIsCurrent() -> Bool { !Task.isCancelled && generation == triggerGeneration }
+        for (source, event) in candidates {
+            guard roundIsCurrent() else { return false }
+            guard event.isCurrent(at: now()), let scopes = suppliers[event.id] else { continue }
+            guard let playback = preparePlayback(event, from: scopes, using: prepare) else {
+                feedback[source] = .unavailable
+                continue
+            }
+            let roundPlayback = playback.observing { result in
+                guard result == .shown else { return }
+                self.lastPlayedSource = source.id
+                if self.feedback[source] == .received { self.feedback[source] = .played }
+            }
+            pendingPoll = (event.id, roundPlayback.request)
+            let result = await roundPlayback.startAndWait(if: roundIsCurrent)
+            if pendingPoll?.request === roundPlayback.request { pendingPoll = nil }
+            switch result {
+            case .shown: return true
+            case nil, .superseded: return false
+            case .expired: continue
+            }
+        }
+        return false
+    }
+
+    // Collect all suppliers before any presentation starts, preserving source order
+    // even when two sources offer different payloads for the same occurrence.
+    private func collectCandidates(from current: [PollDestination], outcomes: [PollDestination: PollOutcome],
+                                   now: () -> Date) -> ([(PollDestination, EventCandidate)], [Data: Set<String>]) {
         var suppliers: [Data: Set<String>] = [:]
         var candidates: [(PollDestination, EventCandidate)] = []
         for source in current {
@@ -70,38 +102,13 @@ final class EventPolling: ObservableObject {
                 feedback[source] = .received
                 guard event.isCurrent(at: now()) else { continue }
                 let scope = source.historyScope
-                let id = Data(event.id.utf8)
-                if history.registerSupplier(scope, for: id) == .unplayed {
-                    suppliers[id, default: []].insert(scope)
+                if history.registerSupplier(scope, for: event.id) == .unplayed {
+                    suppliers[event.id, default: []].insert(scope)
                     candidates.append((source, event))
                 }
             }
         }
-        history.saveIfNeeded()
-
-        func roundIsCurrent() -> Bool { !Task.isCancelled && generation == triggerGeneration }
-        for (source, event) in candidates {
-            guard roundIsCurrent() else { return false }
-            guard event.isCurrent(at: now()), let scopes = suppliers[Data(event.id.utf8)] else { continue }
-            guard let playback = preparePlayback(event, from: scopes, using: prepare) else {
-                feedback[source] = .unavailable
-                continue
-            }
-            let roundPlayback = playback.observing { result in
-                guard result == .shown else { return }
-                self.lastPlayedSource = source.id
-                if self.feedback[source] == .received { self.feedback[source] = .played }
-            }
-            pendingPoll = (Data(event.id.utf8), roundPlayback.request)
-            let result = await roundPlayback.startAndWait(if: roundIsCurrent)
-            if pendingPoll?.request === roundPlayback.request { pendingPoll = nil }
-            switch result {
-            case .shown: return true
-            case nil, .superseded: return false
-            case .expired: continue
-            }
-        }
-        return false
+        return (candidates, suppliers)
     }
 
     func trigger(id: String, data: Data, expires: TimeInterval?, prepare: Prepare) -> TriggerResult {
@@ -114,7 +121,7 @@ final class EventPolling: ObservableObject {
         case .pending:
             if let pendingPoll, pendingPoll.id == key { pendingPoll.request.claimForTrigger() }
         case .unplayed:
-            let event = EventCandidate(id: id, data: data, expires: expires)
+            let event = EventCandidate(id: key, data: data, expires: expires)
             guard let playback = preparePlayback(event, from: [scope], using: prepare) else { return .unavailable }
             playback.start { result in
                 if result == .shown { self.lastPlayedSource = MurmurSource.local.id }
@@ -198,7 +205,7 @@ final class EventPolling: ObservableObject {
 
     private func preparePlayback(_ event: EventCandidate, from scopes: Set<String>, using prepare: Prepare) -> PreparedPlayback? {
         guard let playback = prepare(event.data, event.expires) else { return nil }
-        let key = Data(event.id.utf8)
+        let key = event.id
         return PreparedPlayback(request: playback.request) { [history] resolve in
             history.begin(key, from: scopes)
             playback.start { result in

@@ -12,8 +12,17 @@ pub mod weather;
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 
+fn event_id<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let id = String::deserialize(deserializer)?;
+    if id.trim().is_empty() {
+        return Err(serde::de::Error::custom("event ID must not be blank"));
+    }
+    Ok(id)
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Event {
+    #[serde(deserialize_with = "event_id")]
     pub id: String,
     pub occurred_at: DateTime<FixedOffset>,
     #[serde(

@@ -100,6 +100,9 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
         let panel = train.localized(in: CatalogText.bundle(for: [language]), locale: Locale(identifier: language))
         #expect(panel.headline == name)
     }
+    let wind = try eventPresentation(String(decoding: eventFixture("rising_wind"), as: UTF8.self))
+    let spanish = wind.localized(in: CatalogText.bundle(for: ["es-419"]), locale: Locale(identifier: "es-419"))
+    #expect(spanish.headline == "Singapur")
     let custom = try eventPresentation(#"{"id":"rain","kind":"rain","occurred_at":"2026-11-22T09:00:00Z","data":{"place":"Kyoto, Japan","local_name":"My garden","time_zone":"Asia/Tokyo"}}"#)
     #expect(custom.localized(in: CatalogText.bundle(for: ["ja"]), locale: Locale(identifier: "ja")).headline == "My garden")
 }

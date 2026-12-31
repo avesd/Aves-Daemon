@@ -423,6 +423,19 @@ func localCandidateExpiringDuringTheRoundLeavesAnotherSourceEligible(explicitExp
     }
 }
 
+@MainActor
+@Test
+func savedRegionRequiresCanonicalResolutionSixCell() async throws {
+    try await withDefaults { defaults in
+        for cell in ["invalid", "0", "862830827FFFFFF", "8928308280fffff", "862830827ffffff"] {
+            let place = RegionSelection.place(name: "Place", cell: cell)
+            defaults.set(try JSONEncoder().encode(place), forKey: "eventRegion")
+            let expected = cell == "862830827ffffff" ? cell : RegionSelection.kyoto.cell
+            #expect(EventRegion(defaults: defaults).availableCell == expected)
+        }
+    }
+}
+
 enum RefreshResult: CaseIterable {
     case sameCell, changedCell, failed, cancelled
 }
