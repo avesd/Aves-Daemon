@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const macOS = join(root, "apps/macos");
 const read = (path: string) => readFileSync(path, "utf8");
 type Edit = { path: string; before: string; after: string };
-type Release = { tag_name: string; assets: { name: string; digest: string | null }[] };
+type Release = { tag_name: string; assets?: unknown };
 type ActionPin = { tag: string; sha: string };
 
 async function getJSON<T>(url: string): Promise<T> {
@@ -24,7 +24,7 @@ async function getJSON<T>(url: string): Promise<T> {
 
 async function latest(repo: string): Promise<Release> {
     const release = await getJSON<Release>("https://api.github.com/repos/" + repo + "/releases/latest");
-    if (!/^v?\d+\.\d+\.\d+$/.test(release.tag_name)) throw new Error("Unexpected stable tag for " + repo + ": " + release.tag_name);
+    if (typeof release?.tag_name !== "string" || !/^v?\d+\.\d+\.\d+$/.test(release.tag_name)) throw new Error("Unexpected stable tag for " + repo + ": " + release?.tag_name);
     return release;
 }
 
@@ -118,9 +118,11 @@ async function actionEdits(): Promise<Edit[]> {
 }
 
 export function swiftPins(source: string, posthog: string, sparkle: Release): string {
-    const asset = sparkle.assets.find(asset => asset.name === "Sparkle-for-Swift-Package-Manager.zip");
-    const checksum = /^sha256:([0-9a-f]{64})$/.exec(asset?.digest ?? "");
-    if (!checksum) throw new Error("Sparkle release is missing the SwiftPM ZIP or its SHA-256 digest");
+    const label = "Sparkle release " + sparkle.tag_name;
+    if (!Array.isArray(sparkle.assets)) throw new Error(label + " is missing its assets array");
+    const asset = sparkle.assets.find(asset => asset?.name === "Sparkle-for-Swift-Package-Manager.zip");
+    const checksum = typeof asset?.digest === "string" && /^sha256:([0-9a-f]{64})$/.exec(asset.digest);
+    if (!checksum) throw new Error(label + " is missing the SwiftPM ZIP or its SHA-256 digest");
     source = substitute(source, /(\.package\(url: "https:\/\/github\.com\/PostHog\/posthog-ios\.git", exact: ")[^"]+(")/g,
         (_, prefix, suffix) => prefix + posthog + suffix);
     return substitute(source, /(https:\/\/github\.com\/sparkle-project\/Sparkle\/releases\/download\/)[^/"]+(\/Sparkle-for-Swift-Package-Manager\.zip",\s*checksum: ")[0-9a-f]{64}(")/g,

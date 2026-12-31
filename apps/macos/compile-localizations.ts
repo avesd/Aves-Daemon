@@ -3,10 +3,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-type Unit = { stringUnit?: { state: string; value: string } };
-type Translation = Unit & { variations?: { plural?: Record<string, Unit> } };
-type Entry = { localizations: Record<string, Translation> };
-type Catalog = { sourceLanguage: string; strings: Record<string, Entry> };
 type Argument = { index: number; format: string };
 
 function parseFormat(value: string, context: string) {
@@ -42,29 +38,64 @@ function parseFormat(value: string, context: string) {
     return { signature: sorted.map(({ index, format }) => index + "$" + format).join(", "), parameters };
 }
 
-export function catalogSymbols(table: string, catalog: Catalog, languages: string[]): string {
+function object(value: unknown, context: string): Record<string, unknown> {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("Expected an object in " + context);
+    }
+    return value as Record<string, unknown>;
+}
+
+function pluralForms(translation: unknown, context: string) {
+    const { variations } = object(translation, context);
+    if (variations === undefined) return;
+    const { plural } = object(variations, context + " / variations");
+    return object(plural, context + " / variations / plural");
+}
+
+function translatedText(unit: unknown, context: string): string {
+    const { stringUnit } = object(unit, context);
+    const { state, value } = object(stringUnit, context + " / stringUnit");
+    if (state !== "translated" || typeof value !== "string" || !value.trim()) {
+        throw new Error("Missing translation in " + context + " / stringUnit");
+    }
+    return value;
+}
+
+export function catalogSymbols(table: string, catalog: unknown, languages: string[], requiredKeys: string[] = []): string {
+    const { sourceLanguage, strings } = object(catalog, table);
+    if (typeof sourceLanguage !== "string" || !sourceLanguage.trim()) {
+        throw new Error("Missing source language in " + table + " / sourceLanguage");
+    }
+    const entries = object(strings, table + " / strings");
+    for (const key of requiredKeys) {
+        if (!Object.hasOwn(entries, key)) throw new Error("Missing translation in " + table + " / " + key);
+    }
     const members: string[] = [];
-    for (const [key, entry] of Object.entries(catalog.strings)) {
-        const source = entry.localizations[catalog.sourceLanguage];
-        const plural = source?.variations?.plural;
-        const value = (plural ? plural.other : source)?.stringUnit?.value;
+    for (const [key, entry] of Object.entries(entries)) {
         const context = table + " / " + key;
-        if (!value) throw new Error("Missing source text in " + context);
-        const reference = parseFormat(value, context + " / " + catalog.sourceLanguage);
+        const localizations = object(object(entry, context).localizations, context + " / localizations");
+        const source = localizations[sourceLanguage];
+        const origin = context + " / " + sourceLanguage;
+        const plural = pluralForms(source, origin);
+        const sourceContext = plural ? origin + " / other" : origin;
+        const value = translatedText(plural ? plural.other : source, sourceContext);
+        const reference = parseFormat(value, sourceContext);
         for (const language of languages) {
-            const translation = entry.localizations[language];
-            const forms = translation?.variations?.plural;
+            const translation = localizations[language];
             const where = context + " / " + language;
+            const forms = pluralForms(translation, where);
             if (Boolean(forms) !== Boolean(plural)) throw new Error("Inconsistent plural forms in " + where);
-            const units = forms ? [forms.other, forms[new Intl.PluralRules(language).select(1)], ...Object.values(forms)] : [translation];
-            for (const unit of units) {
-                if (unit?.stringUnit?.state !== "translated" || !unit.stringUnit.value.trim()) {
-                    throw new Error("Missing translation in " + where);
-                }
-                const { signature } = parseFormat(unit.stringUnit.value, where);
+            const check = (unit: unknown, path: string) => {
+                const { signature } = parseFormat(translatedText(unit, path), path);
                 if (signature !== reference.signature) {
-                    throw new Error("Invalid translation format in " + where + ": expected [" + reference.signature + "], found [" + signature + "]");
+                    throw new Error("Invalid translation format in " + path + ": expected [" + reference.signature + "], found [" + signature + "]");
                 }
+            };
+            if (forms) {
+                const names = new Set(["other", new Intl.PluralRules(language).select(1), ...Object.keys(forms)]);
+                for (const name of names) check(forms[name], where + " / " + name);
+            } else {
+                check(translation, where);
             }
         }
         if (table === "InfoPlist") continue;
@@ -85,16 +116,17 @@ export function catalogSymbols(table: string, catalog: Catalog, languages: strin
 function compile(output: string, languages: string[], paths: string[]) {
     const symbols: string[] = [];
     const infoPath = fileURLToPath(new URL("Info.plist", import.meta.url));
-    const info = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", infoPath], { encoding: "utf8" }));
+    const info: unknown = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", infoPath], { encoding: "utf8" }));
+    const usageKeys = Object.keys(object(info, infoPath)).filter(key => key.endsWith("UsageDescription"));
     for (const path of paths) {
         const table = basename(path, ".xcstrings");
-        const catalog: Catalog = JSON.parse(readFileSync(path, "utf8"));
-        if (table === "InfoPlist") {
-            for (const key of Object.keys(info).filter(key => key.endsWith("UsageDescription"))) {
-                if (!Object.hasOwn(catalog.strings, key)) throw new Error("Missing InfoPlist translation for " + key);
-            }
+        let catalog: unknown;
+        try {
+            catalog = JSON.parse(readFileSync(path, "utf8"));
+        } catch (error) {
+            throw new Error("Cannot read catalog " + table + ": " + error, { cause: error });
         }
-        symbols.push(catalogSymbols(table, catalog, languages));
+        symbols.push(catalogSymbols(table, catalog, languages, table === "InfoPlist" ? usageKeys : []));
     }
     mkdirSync(output, { recursive: true });
     for (const path of paths) {

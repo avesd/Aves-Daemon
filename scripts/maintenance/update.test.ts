@@ -37,6 +37,11 @@ test("Swift manifest and lockfile move together after a successful resolution", 
     try {
         writeFileSync(path, before);
         writeFileSync(lock, "old lock");
+        for (const assets of [undefined, null, {}]) {
+            assert.throws(() => swiftPins(before, "4.0.0", { ...sparkle, assets }), /2\.1\.0.*assets array/);
+        }
+        const invalid = [null, { ...sparkle.assets[0], digest: ["sha256:" + checksum] }];
+        assert.throws(() => swiftPins(before, "4.0.0", { ...sparkle, assets: invalid }), /2\.1\.0.*SHA-256 digest/);
         assert.throws(() => swiftPins(before, "4.0.0", { ...sparkle, assets: [] }), /SHA-256 digest/);
         const edit = { path, before, after: swiftPins(before, "4.0.0", sparkle) };
         assert.equal(edit.after, before.replace("3.0.0", "4.0.0").replace("2.0.0", "2.1.0").replace("a".repeat(64), checksum));

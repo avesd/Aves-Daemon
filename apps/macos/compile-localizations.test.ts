@@ -21,3 +21,29 @@ test("static labels may contain a literal percentage", () => {
         sourceLanguage: "en", strings: { full: { localizations: { en: text } } }
     }, ["en"]));
 });
+
+test("malformed catalogs identify the failing table, entry or language", () => {
+    const check = (input: unknown) => catalogSymbols("Overlay", input, ["en", "ja"]);
+    const catalog = (route: unknown) => ({ sourceLanguage: "en", strings: { route } });
+    const en = { stringUnit: { state: "translated", value: "Route" } };
+    assert.throws(() => check(null), /Overlay/);
+    assert.throws(() => check({ strings: {} }), /Overlay \/ sourceLanguage/);
+    assert.throws(() => check({ sourceLanguage: "en", strings: [] }), /Overlay \/ strings/);
+    assert.throws(() => check(catalog(null)), /Overlay \/ route/);
+    assert.throws(() => check(catalog({})), /Overlay \/ route \/ localizations/);
+    for (const value of [null, 42, " "]) {
+        const ja = { stringUnit: { state: "translated", value } };
+        assert.throws(() => check(catalog({ localizations: { en, ja } })), /Overlay \/ route \/ ja \/ stringUnit/);
+    }
+});
+
+test("plural categories are required and checked against the source format", () => {
+    const other = { stringUnit: { state: "translated", value: "%lld minutes" } };
+    const check = (one: unknown) => catalogSymbols("Overlay", {
+        sourceLanguage: "en",
+        strings: { duration: { localizations: { en: { variations: { plural: { one, other } } } } } }
+    }, ["en"]);
+    assert.throws(() => check(undefined), /Overlay \/ duration \/ en \/ one/);
+    assert.throws(() => check({ stringUnit: { state: "translated", value: "one minute" } }), /format in Overlay \/ duration \/ en \/ one/);
+    assert.match(check(other), /func duration/);
+});
