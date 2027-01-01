@@ -3,7 +3,7 @@ use avesd_core::overlay::content::{
     BridgeLiftReason, Change, Content, DetailTarget, MapLabel, Presentation, Trend, WebLabel,
 };
 use avesd_events::{rain::Intensity, weather::Transition};
-use chrono::DateTime;
+use chrono::{DateTime, Datelike, Timelike};
 use chrono_tz::Tz;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
@@ -11,6 +11,7 @@ use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 pub struct Text {
     pub airline: Option<String>,
     pub rain: bool,
+    pub note: Option<String>,
     pub summary: [String; 3],
     pub title: String,
     pub rows: Vec<(&'static str, String)>,
@@ -82,24 +83,18 @@ impl Text {
         match content.presentation {
             Presentation::Note { summary, detail } => {
                 text.summary[0] = summary.into();
-                text.title = summary.into();
-                if let Some(value) = detail {
-                    text.rows.push((t(M::Note), value.into()));
-                }
+                text.note = Some(detail.unwrap_or(summary).into());
             }
             Presentation::Flyover { flight: f } => {
                 text.airline = Some(f.airline_code.as_deref().unwrap_or("✈").into());
-                let from = f
-                    .origin
-                    .as_deref()
-                    .or(f.callsign.as_deref())
-                    .unwrap_or(&f.aircraft_id);
-                text.summary[0] = f
-                    .destination
-                    .as_ref()
-                    .map_or_else(|| from.into(), |to| format!("{from} → {to}"));
+                text.summary[0] = match (&f.origin, &f.destination) {
+                    (Some(from), Some(to)) => format!("{from} → {to}"),
+                    (None, Some(to)) => format!("→ {to}"),
+                    (Some(from), None) => from.clone(),
+                    (None, None) => f.callsign.as_ref().unwrap_or(&f.aircraft_id).clone(),
+                };
                 if let Some(call) = &f.callsign
-                    && call != from
+                    && call != &text.summary[0]
                 {
                     text.summary[1] = call.clone();
                 }
@@ -142,12 +137,15 @@ impl Text {
                 }
                 let dated = |seconds| {
                     let zone = place.time_zone.parse::<Tz>().ok()?;
-                    Some(
-                        DateTime::from_timestamp(seconds, 0)?
-                            .with_timezone(&zone)
-                            .format(t(M::DateFormat))
-                            .to_string(),
-                    )
+                    let local = DateTime::from_timestamp(seconds, 0)?.with_timezone(&zone);
+                    let occurrence = DateTime::from_timestamp(timestamp?, 0)?.with_timezone(&zone);
+                    let pattern = if local.year() == occurrence.year() {
+                        t(M::DateFormat)
+                    } else {
+                        t(M::DateWithYear)
+                    };
+                    let clock = if local.second() == 0 { "%R" } else { "%T" };
+                    Some(local.format(&pattern.replace("%H:%M", clock)).to_string())
                 };
                 text.rain = matches!(
                     change,
@@ -172,6 +170,7 @@ impl Text {
                             format!("{} → {}", intensity(previous), intensity(current)),
                         ));
                         match (current, trend) {
+                            (Intensity::None, Trend::Steady) => t(M::Dry),
                             (Intensity::None, _) => t(M::RainStopped),
                             (_, Trend::Intensifying) => t(M::RainIncreasing),
                             (_, Trend::Easing) => t(M::RainEasing),
@@ -267,6 +266,11 @@ impl Text {
                             && let Some(next) = dated(departure + i64::from(gap))
                         {
                             rows.push((t(M::FirstTrain), next));
+                            let mut interval = format!("{}:{:02}", gap / 3600, gap / 60 % 60);
+                            if gap % 60 != 0 {
+                                interval.push_str(&format!(":{:02}", gap % 60));
+                            }
+                            rows.push((t(M::Interval), interval));
                         }
                         t(M::LastTrain)
                     }
@@ -311,6 +315,31 @@ mod tests {
                     .any(|(label, value)| *label == title && value == delta)
             );
         }
+    }
+
+    #[test]
+    fn partial_flight_and_unchanged_dry_readings_avoid_false_transitions() {
+        let flight = render(br#"{"id":"flight","kind":"flyover","occurred_at":"2026-12-01T01:00:00Z","data":{"aircraft_id":"unknown","callsign":"UAL839","destination":"SYD"}}"#, "en");
+        assert_eq!(flight.summary, ["→ SYD", "UAL839", ""]);
+        assert!(flight.link.is_none());
+        for (previous, expected) in [("none", "Dry"), ("light", "Rain stopped")] {
+            let data = format!(
+                r#"{{"id":"rain","kind":"rain","occurred_at":"2026-12-01T01:00:00Z","data":{{"place":"Kyoto","time_zone":"Asia/Tokyo","previous_intensity":"{previous}","current_intensity":"none"}}}}"#
+            );
+            assert_eq!(render(data.as_bytes(), "en").summary[1], expected);
+        }
+    }
+
+    #[test]
+    fn next_train_preserves_elapsed_seconds_and_station_year() {
+        let train = render(br#"{"id":"train","kind":"last_train","occurred_at":"2026-12-31T14:59:00Z","data":{"place":"Ueno","time_zone":"Asia/Tokyo","station":"Ueno","line":"G","destination":"Asakusa","next_first_in_seconds":86461}}"#, "en");
+        assert!(
+            train
+                .rows
+                .iter()
+                .any(|(_, value)| value.contains("2027") && value.contains("00:00:01"))
+        );
+        assert_eq!(train.rows.last().unwrap().1, "24:01:01");
     }
 
     #[test]

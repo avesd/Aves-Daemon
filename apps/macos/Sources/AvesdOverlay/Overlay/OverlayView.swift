@@ -163,10 +163,28 @@ struct OverlayView: View {
 
     @ViewBuilder private var details: some View {
         if let content = state.content {
-            detailSection(title: content.title, caption: content.caption) {
-                ForEach(content.rows.indices, id: \.self) { i in
-                    let row = content.rows[i]
-                    detailRow(row.label, row.value)
+            if content.isNote {
+                ViewThatFits(in: .horizontal) {
+                    if content.rows.isEmpty && content.caption.isEmpty && !content.headline.contains(where: \.isNewline) {
+                        // A complete one-line note only needs the hover hold.
+                        Text(verbatim: content.headline).font(BrandTypography.code(16 * 0.8))
+                            .fixedSize().padding(.leading, OverlayLayout.markSize + OverlayLayout.summarySpacing)
+                            .frame(height: 0).hidden()
+                    }
+                    VStack(alignment: .leading, spacing: 9) {
+                        Rectangle().fill(.white.opacity(0.18)).frame(height: 0.5)
+                        if !content.caption.isEmpty { Text(content.caption).font(.caption) }
+                        Text(verbatim: content.rows.first?.value ?? content.headline)
+                            .font(.system(size: 14)).lineLimit(10)
+                    }
+                    .padding(.bottom, 12)
+                }
+            } else {
+                detailSection(title: content.title, caption: content.caption) {
+                    ForEach(content.rows.indices, id: \.self) { i in
+                        let row = content.rows[i]
+                        detailRow(row.label, row.value)
+                    }
                 }
             }
         }

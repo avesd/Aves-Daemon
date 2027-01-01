@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "devDependencies": {
-    "@avesd/logo": "1.4.0",
+    "@avesd/logo": "1.4.1",
     "@clack/prompts": "1.9.1",
     "svgpath": "2.8.0",
     "yaml": "2.9.1"

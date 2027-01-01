@@ -231,12 +231,38 @@ private final class AgentNoteRelay {
 }
 
 @MainActor
-private func start(_ listener: LoopbackHTTPListener) async throws -> UInt16 {
+private func start(_ listener: LoopbackHTTPListener, cancelled: @escaping @MainActor () -> Void = {}) async throws -> UInt16 {
     var result: Result<UInt16, Error>?
-    listener.start { result = .success($0) } failed: { result = .failure($0) }
+    listener.start { result = .success($0) } failed: { result = .failure($0) } cancelled: { cancelled() }
     let deadline = ContinuousClock.now + .seconds(5)
     while result == nil && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
     return try #require(result).get()
+}
+
+@MainActor
+@Test func immediateRestartWaitsForTheSameLocalPort() async throws {
+    try await withDefaults { defaults in
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let events = LocalEventStore(url: directory.appending(path: "events.sqlite"))
+        let agents = AgentAccess(defaults: defaults, directory: directory)
+        let reservation = try LoopbackHTTPListener(port: 0) { _ in .init(status: 204) }
+        var released = false
+        let port = try await start(reservation) { released = true }
+        let server = LocalMurmurServer(port: port, events: events, agents: agents, credential: { _ in "key" },
+                                       allowsTrigger: { false }, trigger: { _, _, _ in .unavailable }, onReady: {})
+        defer { server.stop() }
+        server.start()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while server.state == .starting && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        guard case .failed = server.state else { Issue.record("Busy port was not reported"); return }
+        reservation.stop()
+        while !released && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(released)
+        _ = try await start(server)
+        server.stop()
+        #expect(try await start(server).port == Int(port))
+    }
 }
 
 @MainActor

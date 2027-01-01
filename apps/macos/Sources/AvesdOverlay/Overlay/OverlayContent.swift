@@ -17,6 +17,7 @@ enum WeatherTransition: String, Decodable {
 
 struct OverlayContent {
     var isObservation = false
+    var isNote = false
     var icon = "artwork"
     var headline = "", secondary = "", trailing = "", title = "", caption = "", accessibility = ""
     var routeDestination: String?, airlineCode: String?, airlineMark: String?
@@ -95,8 +96,12 @@ struct OverlayPresentation: Decodable {
         var content = OverlayContent()
         var additionalRows: [OverlayContent.Row] = []
         content.icon = "airline"
-        content.headline = flight.origin ?? flight.callsign ?? flight.aircraftId
-        content.routeDestination = flight.destination
+        if let destination = flight.destination, flight.origin == nil {
+            content.headline = "→ " + destination
+        } else {
+            content.headline = flight.origin ?? flight.callsign ?? flight.aircraftId
+            content.routeDestination = flight.destination
+        }
         if let callsign = flight.callsign, callsign != content.headline { content.secondary = callsign }
         content.trailing = flight.aircraftType ?? ""
         content.airlineCode = flight.airlineCode ?? "✈"
@@ -112,11 +117,14 @@ struct OverlayPresentation: Decodable {
         if let speed = flight.groundSpeedKt, speed >= 0 {
             additionalRows.append((format.text(OverlayText.flightGroundSpeed), format.measurement(speed, UnitSpeed.knots)))
         }
-        var route: String?
-        if let from = flight.originName, let to = flight.destinationName {
-            route = format.text(OverlayText.flightSpokenRoute(from, to))
+        let route: String? = switch (flight.originName ?? flight.origin, flight.destinationName ?? flight.destination) {
+        case (let from?, let to?): format.text(OverlayText.flightSpokenRoute(from, to))
+        case (let from?, nil): format.text(OverlayText.detailSpoken(format.text(OverlayText.flightFrom), from))
+        case (nil, let to?): format.text(OverlayText.detailSpoken(format.text(OverlayText.flightTo), to))
+        case (nil, nil): nil
         }
-        content.accessibility = [content.title, flight.callsign, route, flight.model]
+        let number = flight.flightNumber == flight.callsign ? nil : flight.flightNumber
+        content.accessibility = [content.title, flight.callsign, number, route, flight.model ?? flight.aircraftType]
             .compactMap { $0 }.formatted(.list(type: .and).locale(format.locale))
         format.appendDetails(additionalRows, to: &content)
         return content
@@ -124,6 +132,7 @@ struct OverlayPresentation: Decodable {
 
     private static func note(summary: String, detail: String?, format: OverlayFormatting) -> OverlayContent {
         var content = OverlayContent()
+        content.isNote = true
         content.headline = summary
         content.title = summary
         content.accessibility = summary

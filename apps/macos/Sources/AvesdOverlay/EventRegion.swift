@@ -160,8 +160,13 @@ final class EventRegion: NSObject, ObservableObject, @preconcurrency CLLocationM
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard manager === self.manager, locating else { return }
         locating = false
-        guard let fix = locations.last, (0...5000).contains(fix.horizontalAccuracy),
-              abs(fix.timestamp.timeIntervalSinceNow) <= 300, let cell = Self.cell(for: fix.coordinate) else {
+        guard let fix = locations.last else { message = SettingsText.regionFailed.string; return }
+        guard fix.timestamp.timeIntervalSinceNow >= -300 else {
+            message = SettingsText.regionStale.string
+            return
+        }
+        guard fix.timestamp.timeIntervalSinceNow <= 300, (0...5000).contains(fix.horizontalAccuracy),
+              let cell = Self.cell(for: fix.coordinate) else {
             message = SettingsText.regionImprecise.string
             return
         }

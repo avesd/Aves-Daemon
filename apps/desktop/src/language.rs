@@ -73,7 +73,6 @@ impl Language {
             Message::LightRain => ["Light rain", "小雨", "Lluvia ligera", "弱い雨"],
             Message::ModerateRain => ["Moderate rain", "中雨", "Lluvia moderada", "やや強い雨"],
             Message::HeavyRain => ["Heavy rain", "大雨", "Lluvia intensa", "強い雨"],
-            Message::Note => ["Note", "备注", "Nota", "メモ"],
             Message::Flight => ["Flight", "航班", "Vuelo", "便名"],
             Message::From => ["From", "出发地", "Origen", "出発地"],
             Message::To => ["To", "目的地", "Destino", "目的地"],
@@ -150,6 +149,13 @@ impl Language {
             Message::FirstTrain => ["First train", "下次首班", "Primer tren", "次の始発"],
             Message::LastTrain => ["Last train", "末班车", "Último tren", "終電"],
             Message::Event => ["Event", "事件", "Evento", "イベント"],
+            Message::Interval => ["Time gap", "两班间隔", "Intervalo", "運転間隔"],
+            Message::DateWithYear => [
+                "%b %e, %Y %H:%M %Z",
+                "%Y年%-m月%-d日 %H:%M %Z",
+                "%d/%m/%Y %H:%M %Z",
+                "%Y年%-m月%-d日 %H:%M %Z",
+            ],
             Message::DateFormat => [
                 "%b %e, %H:%M %Z",
                 "%-m月%-d日 %H:%M %Z",
@@ -220,7 +226,6 @@ pub enum Message {
     LightRain,
     ModerateRain,
     HeavyRain,
-    Note,
     Flight,
     From,
     To,
@@ -258,4 +263,6 @@ pub enum Message {
     LastTrain,
     Event,
     DateFormat,
+    DateWithYear,
+    Interval,
 }

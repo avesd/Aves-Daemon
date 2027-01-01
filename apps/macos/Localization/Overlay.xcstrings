@@ -1248,6 +1248,35 @@
         }
       }
     },
+    "rain.spokenTransition": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, previously %2$@, now %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，之前为%2$@，现在为%3$@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, antes %2$@, ahora %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、前回は%2$@、現在は%3$@"
+          }
+        }
+      }
+    },
     "rain.steady": {
       "extractionState": "manual",
       "localizations": {

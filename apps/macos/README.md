@@ -28,7 +28,7 @@ Event dictionaries live in `Localization/Dictionaries/<Event>/`. Each catalog co
 
 In **Aves Daemon Local**, open **Settings… → Previews** and click a row to play it on the screen containing the pointer. The flat list includes personal notes, both tide directions, each supported railway region and the train summary for an unspecified region. Each illustration has its own row. A **Random** row appears when ordinary playback can choose between multiple illustrations. Each row click picks a fresh seed and uses the selected display duration.
 
-**Replay Last Preview** reuses the sample, the illustration actually shown, its seed and its display duration, including after reopening Local. **Export GIF…** saves that selection from the opening frame through dismissal. Playback and export from Settings follow the current Reduce Motion preference. GIFs use a fixed 736 × 192 pixel view of the native overlay on a dark background at 25 frames per second. Flight GIFs display the airline code so exports work offline even on a Mac with an empty logo cache.
+**Replay Last Preview** reuses the sample, the illustration actually shown, its seed and its display duration, including after reopening Local. **Export GIF…** saves that selection from the opening frame through dismissal. The export keeps its original seed and duration if you play another preview or visit another settings page. Playback and export from Settings follow the current Reduce Motion preference. GIFs use a fixed 736 × 192 pixel view of the native overlay on a dark background at 25 frames per second. Flight GIFs display the airline code so exports work offline even on a Mac with an empty logo cache.
 
 To compare builds, the Local executable also exports an uninterrupted animation with an explicit seed. Run `make build-macos` and the following commands at the repository root.
 
@@ -120,10 +120,10 @@ Choose **Settings…** from the menu bar, or reopen the running app from Finder.
 
 Use the persistent sidebar to switch settings pages. Changes take effect while the app is running.
 
-- **Display** lets you choose 3, 5, or 8 seconds.
+- **Display** sets the summary duration to 3, 5, or 8 seconds after the gesture, including dismissal.
 - **Previews** gives Local builds a [one-click gallery](#playback-previews).
 - **Data sources** lists each source and its latest request result. Add a regional API base URL to use the selected area, or enter a complete fixed event URL. Edit a source to rename or remove it. Turn off every source to pause polling playback. On upgrade, an existing custom feed becomes the sole enabled fixed source. Its default name follows the app language until you rename it. New installations start with the regional Murmur service.
-- **Rhythm** controls the base interval and optional increase after playback. Defaults are 5 minutes initially, 5 minutes per increase, and a 15-minute maximum. A round without playback restores the base interval. Fixed mode always uses the base interval. Changes to the schedule or source list restart the wait.
+- **Rhythm** controls the base interval and optional increase after playback. Defaults are 5 minutes initially, 5 minutes per increase, and a 15-minute maximum. A round without playback restores the base interval. Fixed mode always uses the base interval. Confirm a whole number between 1 and 1440 minutes with Return or by leaving the field. An unfinished edit keeps the current wait. Changes to the schedule or source list restart the wait.
 - **Maintenance** contains the airline logo cache. Release builds also offer anonymous usage statistics and, when configured, software updates.
 
 **Share anonymous usage statistics** is off by default. Turning it on starts PostHog US for the Release app. It records `app_started` on subsequent launches, `overlay_shown` when a panel appears, and `overlay_expanded` the first time its details open during that playback. The overlay events include the kind of content and its source (`poll` or `local_trigger`).

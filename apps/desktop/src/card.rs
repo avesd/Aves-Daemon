@@ -183,11 +183,32 @@ impl Card {
             y += 26.;
             Some(bounds)
         });
+        if let Some(note) = &text.note
+            && let Some(image) = fonts.note(
+                note,
+                note == &text.summary[0],
+                scale as f32,
+                px(CARD - 24.) as f32,
+                WHITE,
+            )
+        {
+            let top = px(y);
+            y += image.height() as f64 / scale;
+            details.push(Label {
+                x: start,
+                y: top,
+                image,
+            });
+        }
         Self {
             scale,
             summary,
+            height: if details.is_empty() {
+                HEADER
+            } else {
+                y + 10. - TOP
+            },
             details,
-            height: y + 10. - TOP,
             link,
             output: Pixmap::new(w, h).unwrap(),
         }
@@ -238,7 +259,7 @@ impl Card {
         surface.opacity(visible);
         surface.fill_gradient();
         surface.stroke(Ink::White, 0.24, 0.75, false);
-        if open > 0. {
+        if open > 0. && !self.details.is_empty() {
             surface.line(
                 (LEFT + 12., TOP + HEADER),
                 (LEFT + CARD - 12., TOP + HEADER),

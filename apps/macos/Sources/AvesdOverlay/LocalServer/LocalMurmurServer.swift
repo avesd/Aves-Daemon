@@ -39,8 +39,10 @@ final class LocalMurmurServer: ObservableObject {
     }
 
     func start() {
-        guard listener == nil else { return }
+        guard !state.isRunning else { return }
         state = .starting
+        // NWListener releases its port asynchronously. An immediate restart waits for cancellation.
+        guard listener == nil else { return }
         do {
             token = try credential(false)
             let transport = try LoopbackHTTPListener(port: port) { [weak self] request in
@@ -54,6 +56,10 @@ final class LocalMurmurServer: ObservableObject {
             } failed: { [weak self] error in
                 self?.stop()
                 self?.state = .failed(error.localizedDescription)
+            } cancelled: { [weak self] in
+                guard let self else { return }
+                self.listener = nil
+                if self.state == .starting { self.start() }
             }
         } catch {
             token = nil
@@ -63,7 +69,6 @@ final class LocalMurmurServer: ObservableObject {
 
     func stop() {
         listener?.stop()
-        listener = nil
         token = nil
         state = .stopped
     }

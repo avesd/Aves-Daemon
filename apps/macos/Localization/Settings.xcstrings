@@ -36,25 +36,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A menu bar app that previews passing aircraft at the edge of your screen."
+            "value": "Flights, weather and other small events at the edge of your screen."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这款菜单栏应用会在屏幕边缘显示飞过的航班。"
+            "value": "在屏幕边缘看看航班、天气和其他小事。"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una app de la barra de menús que muestra en el borde de la pantalla los aviones que pasan."
+            "value": "Vuelos, clima y otros pequeños eventos en el borde de tu pantalla."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "上空を通過する航空機を画面の端に表示するメニューバーアプリです。"
+            "value": "画面の端で、飛行機や天気などの小さな出来事をお知らせします。"
           }
         }
       }
@@ -639,6 +639,35 @@
         }
       }
     },
+    "agent.retryServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent notes are paused. Choose Retry under Local server."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理便笺已暂停。请在本地服务器下选择重试。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notas de agentes están en pausa. Vuelve a intentarlo en Servidor local."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントのメモは一時停止中です。ローカルサーバで再試行してください。"
+          }
+        }
+      }
+    },
     "agent.revoke": {
       "extractionState": "manual",
       "localizations": {
@@ -1052,6 +1081,35 @@
         }
       }
     },
+    "cache.downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载…"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード中…"
+          }
+        }
+      }
+    },
     "cache.heading": {
       "extractionState": "manual",
       "localizations": {
@@ -1232,25 +1290,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Display duration"
+            "value": "Summary duration"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示时长"
+            "value": "摘要显示时长"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duración en pantalla"
+            "value": "Duración del resumen"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表示時間"
+            "value": "概要の表示時間"
           }
         }
       }
@@ -3059,25 +3117,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t get a recent location close enough for nearby flights. Try again or choose a place."
+            "value": "Location accuracy is too low. Choose a place or try again."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未能获取足够精确的近期位置来查找附近航班。请重试或选择地点。"
+            "value": "定位精度不足，请选择地点或重试。"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se obtuvo una ubicación reciente con suficiente precisión para buscar vuelos cercanos. Inténtalo de nuevo o elige un lugar."
+            "value": "La ubicación es poco precisa. Elige un lugar o vuelve a intentarlo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "近くの航空機を探すのに十分な精度の位置情報を取得できませんでした。もう一度試すか、場所を選択してください。"
+            "value": "位置情報の精度が不足しています。場所を選択するか、もう一度お試しください。"
           }
         }
       }
@@ -3314,6 +3372,35 @@
         }
       }
     },
+    "region.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reported location is over five minutes old. Request your location again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位结果已超过五分钟，请重新获取位置。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación tiene más de cinco minutos. Vuelve a solicitarla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報が5分以上前のものです。もう一度取得してください。"
+          }
+        }
+      }
+    },
     "region.useDevice": {
       "extractionState": "manual",
       "localizations": {
@@ -3339,6 +3426,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "現在地を使用"
+          }
+        }
+      }
+    },
+    "rhythm.afterOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After one"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放一次后"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras una"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1回再生後"
+          }
+        }
+      }
+    },
+    "rhythm.afterTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After two"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放两次后"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras dos"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2回再生後"
           }
         }
       }
@@ -3397,6 +3542,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "再生後に間隔を延ばす"
+          }
+        }
+      }
+    },
+    "rhythm.initial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Initial"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicial"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初回"
           }
         }
       }
@@ -3513,6 +3687,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "連続再生後の間隔"
+          }
+        }
+      }
+    },
+    "rhythm.raised": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum raised to %lld min to match the base interval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大间隔已随基础间隔上调至 %lld 分钟。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El máximo aumentó a %lld min para igualar el intervalo base."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基本間隔に合わせて最大間隔を%lld分に引き上げました。"
+          }
+        }
+      }
+    },
+    "rhythm.range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a whole number from %1$lld to %2$lld."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 %1$lld 至 %2$lld 之间的整数。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingresa un número entero entre %1$lld y %2$lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lldから%2$lldまでの整数を入力してください。"
           }
         }
       }
@@ -3745,6 +3977,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "ローカルサーバーを有効にする"
+          }
+        }
+      }
+    },
+    "server.enrollment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first start adds the local server to polling."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次启动时，本地服务器会加入轮询。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El primer inicio agrega el servidor local a las consultas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初回起動時にローカルサーバがポーリングの対象に追加されます。"
           }
         }
       }
@@ -4126,6 +4387,35 @@
         }
       }
     },
+    "source.confirmRemove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除“%@”？"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を削除しますか？"
+          }
+        }
+      }
+    },
     "source.custom": {
       "extractionState": "manual",
       "localizations": {
@@ -4358,6 +4648,35 @@
         }
       }
     },
+    "source.fragment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the URL fragment starting with #."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请移除以 # 开头的网址片段。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita el fragmento de la URL que empieza con #."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL の # 以降を削除してください。"
+          }
+        }
+      }
+    },
     "source.group": {
       "extractionState": "manual",
       "localizations": {
@@ -4445,6 +4764,64 @@
         }
       }
     },
+    "source.lastEnabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removing this source will pause polling."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除此来源将暂停轮询。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al quitar esta fuente se pausarán las consultas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このソースを削除するとポーリングが一時停止します。"
+          }
+        }
+      }
+    },
+    "source.moved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, position %2$lld of %3$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，第 %2$lld 项，共 %3$lld 项"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, posición %2$lld de %3$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、全%3$lld件中%2$lld番目"
+          }
+        }
+      }
+    },
     "source.name": {
       "extractionState": "manual",
       "localizations": {
@@ -4470,6 +4847,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソース名"
+          }
+        }
+      }
+    },
+    "source.nameRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a source name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入来源名称。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingresa el nombre de la fuente."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソース名を入力してください。"
           }
         }
       }
@@ -4615,6 +5021,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "定期取得オフ"
+          }
+        }
+      }
+    },
+    "source.query": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A regional base URL cannot include a query. For a complete URL with parameters, choose Fixed event URL."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区域 API 基础网址不能包含查询参数。若要使用带参数的完整网址，请选择固定事件网址。"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La URL base regional no admite parámetros. Para usar una URL completa con parámetros, elige URL fija del evento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域のベース URL にクエリは使えません。パラメータ付きの完全な URL では固定イベント URL を選択してください。"
           }
         }
       }

@@ -1,4 +1,7 @@
-use cosmic_text::{Attrs, Buffer, Color, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap};
+use cosmic_text::{
+    Attrs, BorrowedWithFontSystem, Buffer, Color, FontSystem, Metrics, Shaping, SwashCache, Weight,
+    Wrap,
+};
 use tiny_skia::{ColorU8, Pixmap};
 
 pub(crate) struct Fonts {
@@ -81,8 +84,60 @@ impl Fonts {
             line.set_text(&text, &attrs, Shaping::Advanced);
         }
         let w = line.layout_runs().next()?.line_w.ceil().min(limit) as u32;
-        let mut image = Pixmap::new(w, height as u32)?;
-        line.draw(&mut self.cache, color, |x, y, _, _, c| {
+        Self::paint(&mut line, &mut self.cache, color, w, height as u32)
+    }
+
+    pub fn note(
+        &mut self,
+        text: &str,
+        summary: bool,
+        scale: f32,
+        width: f32,
+        color: Color,
+    ) -> Option<Pixmap> {
+        // Keep shaping bounded even if the supplied note extends far beyond the card.
+        let text = text
+            .char_indices()
+            .nth(512)
+            .map_or(text, |(end, _)| &text[..end]);
+        let mut buffer = Buffer::new(&mut self.system, Metrics::new(12. * scale, 18. * scale));
+        let mut lines = buffer.borrow_with(&mut self.system);
+        lines.set_wrap(Wrap::WordOrGlyph);
+        let height = (20. * scale).ceil();
+        if summary {
+            // The summary can shrink from 15 to 12 points before it truncates.
+            lines.set_size(Some(232. * scale), Some(2. * height));
+            lines.set_text(
+                text,
+                &Attrs::new().weight(Weight::SEMIBOLD),
+                Shaping::Advanced,
+            );
+            if lines.layout_runs().count() == 1 {
+                return None;
+            }
+        }
+        lines.set_metrics(Metrics::new(14. * scale, height));
+        lines.set_size(Some(width), Some(height * 10.));
+        lines.set_text(text, &Attrs::new(), Shaping::Advanced);
+        let rows = lines.layout_runs().take(10).count();
+        Self::paint(
+            &mut lines,
+            &mut self.cache,
+            color,
+            width as u32,
+            rows as u32 * height as u32,
+        )
+    }
+
+    fn paint(
+        line: &mut BorrowedWithFontSystem<'_, Buffer>,
+        cache: &mut SwashCache,
+        color: Color,
+        w: u32,
+        height: u32,
+    ) -> Option<Pixmap> {
+        let mut image = Pixmap::new(w, height)?;
+        line.draw(cache, color, |x, y, _, _, c| {
             if x >= 0 && y >= 0 && x < w as i32 && y < height as i32 {
                 let i = (y as u32 * w + x as u32) as usize;
                 let pixel = ColorU8::from_rgba(c.r(), c.g(), c.b(), c.a()).premultiply();
@@ -92,5 +147,29 @@ impl Fonts {
             }
         });
         Some(image)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn note_hover_skips_a_complete_summary_and_wraps_the_message() {
+        let mut fonts = Fonts::new().unwrap();
+        let ink = Color::rgb(255, 255, 255);
+        assert!(fonts.note("Ready", true, 1., 261., ink).is_none());
+        for summary in [true, false] {
+            let message = format!("京都 👨‍👩‍👧‍👦 — {}", "ready ".repeat(14));
+            let image = fonts.note(&message, summary, 1., 261., ink).unwrap();
+            assert!(image.height() > 20 && image.height() <= 200);
+            assert!(
+                image
+                    .pixels()
+                    .iter()
+                    .skip(261 * 20)
+                    .any(|pixel| pixel.alpha() != 0)
+            );
+        }
     }
 }

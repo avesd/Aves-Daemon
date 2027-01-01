@@ -18,7 +18,8 @@ struct AirlineMark: Hashable, Sendable {
 struct LogoCacheStatistics: Sendable {
     let count: Int
     let bytes: Int
-    let isEmpty: Bool
+    let downloading: Bool
+    var isEmpty: Bool { count == 0 && !downloading }
 }
 
 actor AirlineLogoCache {
@@ -103,7 +104,7 @@ actor AirlineLogoCache {
         let bytes = try urls.reduce(0) { total, file in
             total + (try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
         }
-        return LogoCacheStatistics(count: urls.count, bytes: bytes, isEmpty: urls.isEmpty && downloads.isEmpty)
+        return LogoCacheStatistics(count: urls.count, bytes: bytes, downloading: !downloads.isEmpty)
     }
 
     func clear() throws {

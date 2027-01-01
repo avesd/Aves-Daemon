@@ -43,7 +43,11 @@ fn crystal(c: &mut Canvas, x: f64, y: f64, radius: f64, angle: f64) {
             );
         }
     }
-    c.stroke(Ivory, 1., (radius * 0.17).clamp(0.65, 1.2), true);
+    let width = (radius * 0.17).clamp(0.65, 1.2);
+    if radius > 5. {
+        c.stroke(Slate, 0.68, width + 1.25, true);
+    }
+    c.stroke(Ivory, 1., width, true);
     c.restore();
 }
 
@@ -89,7 +93,7 @@ impl Snowfall {
             Flake {
                 x: 22. + 19. * i as f64 + random.range(-6., 6.),
                 radius: random.range(2.5, 4.4),
-                start: landing - random.range(0.94, 1.56),
+                start: (landing - random.range(0.94, 1.56)).max(first.start + 0.36),
                 landing,
                 drift: breeze + random.range(-5., 5.),
                 sway: random.range(-6.5, 6.5),

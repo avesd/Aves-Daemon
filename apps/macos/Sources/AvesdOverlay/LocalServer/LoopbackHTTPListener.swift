@@ -53,10 +53,12 @@ final class LoopbackHTTPListener {
         self.handle = handle
     }
 
-    func start(ready: @escaping @MainActor (UInt16) -> Void, failed: @escaping @MainActor (Error) -> Void) {
+    func start(ready: @escaping @MainActor (UInt16) -> Void, failed: @escaping @MainActor (Error) -> Void,
+               cancelled: @escaping @MainActor () -> Void = {}) {
         accepting = true
         listener.stateUpdateHandler = { [weak self] state in
             MainActor.assumeIsolated {
+                if case .cancelled = state { cancelled(); return }
                 guard let self, self.accepting else { return }
                 switch state {
                 case .ready:

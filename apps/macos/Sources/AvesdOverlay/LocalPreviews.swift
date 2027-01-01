@@ -46,46 +46,57 @@ struct PreviewSelection: Codable, Equatable {
     var entry: LocalPreview? {
         LocalPreview.all.first { $0.key == key }
     }
+
+    var parameters: String {
+        SettingsText.previewSeed(String(seed)).string + " · " + SettingsText.displaySeconds(holdSeconds).string
+    }
 }
 
 extension OverlayContent {
     mutating func labelAsLocalPreview() {
-        if caption.isEmpty { caption = OverlayText.previewLabel.string }
+        caption = caption.isEmpty ? OverlayText.previewLabel.string : caption + " · " + OverlayText.previewLabel.string
         accessibility = OverlayText.previewSpoken(accessibility).string
     }
 }
 
 struct LocalPreviews: View {
-    let last: PreviewSelection?
+    @ObservedObject var navigation: SettingsNavigation
     let holdSeconds: Int
-    let play: (PreviewSelection) -> Void
-    @State private var exporting = false
-    @State private var exportError: String?
 
     var body: some View {
-        LazyVStack(spacing: 0) {
-            if let last, let entry = last.entry {
+        VStack(spacing: 0) {
+            if let last = navigation.lastPreview, let entry = last.entry {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(entry.title).font(.headline)
-                    Text(SettingsText.previewSeed(String(last.seed)).string)
+                    Text(last.parameters)
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary).textSelection(.enabled)
                     HStack {
-                        Button(SettingsText.previewReplay.string) { play(last) }
+                        Button(SettingsText.previewReplay.string) { navigation.playPreview(last) }
                         Button(SettingsText.previewExport.string) { Task { await export(last) } }
-                            .disabled(exporting)
-                        if exporting { ProgressView().controlSize(.small) }
+                            .disabled(navigation.exporting != nil)
+                        if navigation.exporting != nil { ProgressView().controlSize(.small) }
                     }
-                    if let exportError { Text(exportError).font(.caption).textSelection(.enabled) }
+                    if let original = navigation.exporting ?? navigation.exportError?.selection, original != last {
+                        Text((original.entry?.title ?? original.key) + " · " + original.parameters)
+                            .font(.caption).textSelection(.enabled)
+                    }
+                    if let error = navigation.exportError {
+                        Text(error.message).font(.caption).textSelection(.enabled)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 10)
                 Divider()
             }
             ForEach(LocalPreview.all) { entry in
-                Button { play(entry.selection(holdSeconds: holdSeconds)) } label: {
+                let selected = navigation.lastPreview?.key == entry.key
+                Button {
+                    navigation.playPreview(entry.selection(holdSeconds: holdSeconds))
+                } label: {
                     HStack {
                         Text(entry.title)
                         Spacer()
+                        if selected { Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true) }
                         Image(systemName: "play.fill").imageScale(.small).foregroundStyle(.secondary)
                             .accessibilityHidden(true)
                     }
@@ -93,16 +104,17 @@ struct LocalPreviews: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
                 Divider()
             }
         }
     }
 
     @MainActor private func export(_ selection: PreviewSelection) async {
-        guard !exporting else { return }
-        exporting = true
-        defer { exporting = false }
-        exportError = nil
+        guard navigation.exporting == nil else { return }
+        navigation.exporting = selection
+        defer { navigation.exporting = nil }
+        navigation.exportError = nil
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.gif]
         panel.nameFieldStringValue = selection.key.replacingOccurrences(of: "/", with: "-") + "-\(selection.seed).gif"
@@ -110,7 +122,7 @@ struct LocalPreviews: View {
         do {
             try await PreviewGIF.write(selection, to: url, reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         } catch {
-            exportError = SettingsText.previewExportFailed(error.localizedDescription).string
+            navigation.exportError = (selection, SettingsText.previewExportFailed(error.localizedDescription).string)
         }
     }
 }

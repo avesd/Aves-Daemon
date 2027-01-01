@@ -25,13 +25,27 @@ struct MurmurSource: Codable, Identifiable, Equatable, Sendable {
         mode == .local ? localServerURL.absoluteString : address
     }
 
-    var configuredURL: URL? {
+    enum AddressError: Error {
+        case invalid, fragment, regionalQuery
+        var message: CatalogText {
+            switch self {
+            case .invalid: SettingsText.sourceInvalidURL
+            case .fragment: SettingsText.sourceFragment
+            case .regionalQuery: SettingsText.sourceQuery
+            }
+        }
+    }
+
+    var validatedAddress: Result<URL, AddressError> {
         guard let components = URLComponents(string: address),
               let scheme = components.scheme?.lowercased(), ["https", "http"].contains(scheme),
-              let host = components.host, !host.isEmpty, components.fragment == nil,
-              mode == .fixed || components.query == nil else { return nil }
-        return components.url
+              let host = components.host, !host.isEmpty, let url = components.url else { return .failure(.invalid) }
+        guard components.fragment == nil else { return .failure(.fragment) }
+        guard mode == .fixed || components.query == nil else { return .failure(.regionalQuery) }
+        return .success(url)
     }
+
+    var configuredURL: URL? { try? validatedAddress.get() }
 
     func destination(cell: String?, localServerURL: URL) -> PollDestination? {
         guard enabled else { return nil }

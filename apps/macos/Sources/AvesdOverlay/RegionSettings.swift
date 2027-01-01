@@ -9,15 +9,19 @@ struct RegionSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SettingsRow(label: SettingsText.regionArea.string) {
-                Menu(region.locating ? SettingsText.regionLocating.string : region.selection.label) {
+                Menu(region.selection.label) {
                     Button(SettingsText.regionUseDevice.string) { region.useMyLocation() }
                         .disabled(region.locating)
                     Button(SettingsText.regionChoose.string) { choosing = true }
                     Button(SettingsText.regionReset.string) { region.select(.kyoto) }
                 }
-                .fixedSize()
+                .lineLimit(1)
+                .help(region.selection.label)
                 .accessibilityLabel(SettingsText.regionArea.string)
                 .accessibilityValue(region.selection.label)
+            }
+            if region.locating {
+                Text(SettingsText.regionLocating.string).font(.callout).foregroundStyle(.secondary)
             }
             if let message = region.message {
                 Text(message).font(.callout).foregroundStyle(.secondary)
@@ -49,13 +53,21 @@ private struct PlacePicker: View {
                 Button(SettingsText.regionFind.string) { find() }.disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if let message { Text(message).font(.callout).foregroundStyle(.secondary) }
-            ForEach(matches.indices, id: \.self) { index in
-                let match = matches[index]
-                let name = [match.locality ?? match.name, match.administrativeArea, match.country]
-                    .compactMap { $0 }.joined(separator: ", ")
-                if let coordinate = match.location?.coordinate, let cell = EventRegion.cell(for: coordinate) {
-                    Button(name.isEmpty ? query : name) { select(.place(name: name.isEmpty ? query : name, cell: cell)) }
+            if !matches.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(matches.indices, id: \.self) { index in
+                            let match = matches[index]
+                            let name = [match.locality ?? match.name, match.administrativeArea, match.country]
+                                .compactMap { $0 }.joined(separator: ", ")
+                            if let coordinate = match.location?.coordinate, let cell = EventRegion.cell(for: coordinate) {
+                                Button(name.isEmpty ? query : name) { select(.place(name: name.isEmpty ? query : name, cell: cell)) }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: 220)
             }
             HStack {
                 Button(SettingsText.regionReset.string) { select(.kyoto) }

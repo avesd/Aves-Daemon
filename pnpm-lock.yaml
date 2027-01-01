@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@avesd/logo':
-        specifier: 1.4.0
-        version: 1.4.0(@gridui/style-utils@4.1.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.4.1
+        version: 1.4.1(@gridui/style-utils@4.1.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clack/prompts':
         specifier: 1.9.1
         version: 1.9.1
@@ -200,8 +200,8 @@ importers:
 
 packages:
 
-  '@avesd/logo@1.4.0':
-    resolution: {integrity: sha512-m38RunOVXCvQ6urT2osf/mD0eZbEMhwP4g4XSkWAkwrNr0Tw1T9VdBwK5LipBlr+7bhhAZtlrAAxqQwEnEvQrQ==}
+  '@avesd/logo@1.4.1':
+    resolution: {integrity: sha512-PtxH/kPGATfM5aPHK0YBiXiuVLb+Cpw2BUmh3jeSywbcdrMErdoRfBXWrFvkqBBM6rT6CTMoaLihgcP8cSrvJQ==}
     peerDependencies:
       '@gridui/style-utils': ^4.0.0
       react: ^19.2.0
@@ -409,7 +409,7 @@ packages:
 
 snapshots:
 
-  '@avesd/logo@1.4.0(@gridui/style-utils@4.1.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@avesd/logo@1.4.1(@gridui/style-utils@4.1.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gridui/motion': 1.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gridui/style-utils': 4.1.2

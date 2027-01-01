@@ -33,6 +33,7 @@ struct AgentSettings: View {
     @ObservedObject var access: AgentAccess
     @ObservedObject var preferences: DaemonPreferences
     let port: UInt16
+    let listener: LocalMurmurServer.State
     @State private var adding = false
     @State private var client = AgentClient.codex
     @State private var name = ""
@@ -46,8 +47,12 @@ struct AgentSettings: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(SettingsText.agentTitle.string).font(.headline)
             Toggle(SettingsText.agentEnable.string, isOn: $access.enabled)
-            if access.enabled && (!preferences.localServerEnabled || !preferences.allowsTriggers) {
-                Text(SettingsText.agentPrerequisites.string).font(.callout).foregroundStyle(.secondary)
+            if access.enabled {
+                if case .failed = listener {
+                    Text(SettingsText.agentRetryServer.string).font(.callout).foregroundStyle(.secondary)
+                } else if !preferences.localServerEnabled || !preferences.allowsTriggers {
+                    Text(SettingsText.agentPrerequisites.string).font(.callout).foregroundStyle(.secondary)
+                }
             }
             Button(SettingsText.agentConnect.string) {
                 name = ""
@@ -70,7 +75,9 @@ struct AgentSettings: View {
                 Text(SettingsText.agentConsent.string)
                 if access.enablesPlaybackOnFirstConnection && (!preferences.localServerEnabled || !preferences.allowsTriggers) {
                     Text(SettingsText.agentEnablePlayback.string).font(.callout)
-                } else if !access.enablesPlaybackOnFirstConnection && (!access.enabled || !preferences.localServerEnabled || !preferences.allowsTriggers) {
+                } else if case .failed = listener {
+                    Text(SettingsText.agentRetryServer.string).font(.callout)
+                } else if !access.enablesPlaybackOnFirstConnection && (!access.enabled || !listener.isRunning || !preferences.allowsTriggers) {
                     Text(SettingsText.agentPairWhilePaused.string).font(.callout)
                 }
                 Picker(SettingsText.agentClient.string, selection: $client) {

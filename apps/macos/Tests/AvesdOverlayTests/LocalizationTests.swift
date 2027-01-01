@@ -63,6 +63,13 @@ private func eventPresentation(_ json: String) throws -> OverlayPresentation {
     let comparedRain = try measuredRain(#""previous_intensity":"light","current_intensity":"heavy""#)
     #expect(comparedRain.secondary == "Rain intensifying")
     #expect(comparedRain.accessibility.contains("Rain intensifying"))
+    #expect(comparedRain.accessibility.contains("Light rain") && comparedRain.accessibility.contains("Heavy rain"))
+
+    let partial = try eventPresentation(#"{"id":"flight","kind":"flyover","occurred_at":"2026-11-22T09:00:00Z","data":{"aircraft_id":"unknown","destination":"SYD","callsign":"UAL839","flight_number":"UA 839"}}"#)
+        .localized(in: CatalogText.bundle(for: ["en"]), locale: Locale(identifier: "en"))
+    #expect(partial.headline == "→ SYD" && partial.secondary == "UAL839" && partial.routeDestination == nil)
+    #expect(partial.accessibility.contains("SYD") && partial.accessibility.contains("UA 839"))
+    #expect(partial.detailLink == nil)
 
     let flight = try eventPresentation(String(decoding: eventFixture("flyover"), as: UTF8.self))
     let shower = try eventPresentation(String(decoding: eventFixture("rain"), as: UTF8.self))

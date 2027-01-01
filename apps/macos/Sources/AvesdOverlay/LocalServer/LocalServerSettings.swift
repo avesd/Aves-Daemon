@@ -12,7 +12,10 @@ struct LocalServerSettings: View {
             Text(SettingsText.serverTitle.string).font(.headline)
             Toggle(SettingsText.serverEnable.string, isOn: $preferences.localServerEnabled)
             switch server.state {
-            case .stopped: EmptyView()
+            case .stopped:
+                if !preferences.sources.contains(where: { $0.mode == .local }) {
+                    Text(SettingsText.serverEnrollment.string).font(.callout).foregroundStyle(.secondary)
+                }
             case .starting: Text(SettingsText.serverStarting.string).foregroundStyle(.secondary)
             case .failed(let reason):
                 Text(reason).foregroundStyle(.red)
@@ -28,9 +31,10 @@ struct LocalServerSettings: View {
                 if let feedback { Text(feedback).font(.caption).foregroundStyle(.secondary) }
             }
             Divider()
-            AgentSettings(access: server.agents, preferences: preferences, port: server.port)
+            AgentSettings(access: server.agents, preferences: preferences, port: server.port, listener: server.state)
         }
         .toggleStyle(.switch)
+        .onChange(of: server.state) { _ in feedback = nil }
         .alert(SettingsText.serverConfirmReset.string, isPresented: $confirmReset) {
             Button(SettingsText.actionCancel.string, role: .cancel) {}
             Button(SettingsText.serverReset.string, role: .destructive) {

@@ -95,11 +95,11 @@ private struct FooterBird: Shape {
 
 struct SidebarBrand: View {
     let environment: AppEnvironment
+    @FocusState.Binding var focused: Bool
     let showAbout: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .headline) private var shift: CGFloat = 4.25
-    @FocusState private var focused: Bool
     @State private var hovered = false
     @State private var entered = false
     @State private var nodPhase = 0.0

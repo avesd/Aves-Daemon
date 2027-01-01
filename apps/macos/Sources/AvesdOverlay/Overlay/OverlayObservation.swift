@@ -112,9 +112,11 @@ extension OverlayFormatting {
             case .steady: text(OverlayText.rainSteady)
             }
         }
+        let trendLabel = current == .none ? text(OverlayText.rowPrecipitation) : summary
+        let spoken = text(OverlayText.rainSpokenTransition(trendLabel, intensity(previous), intensity(current)))
         return ObservationDetails(summary: summary, label: OverlayText.rowPrecipitation,
                                   detail: text(OverlayText.rainTransition(intensity(previous), intensity(current))),
-                                  spokenDetail: summary, icon: "rain")
+                                  spokenDetail: spoken, icon: "rain")
     }
 
     private func sunrise(_ detail: CatalogText, daylight: Int?) -> ObservationDetails {
